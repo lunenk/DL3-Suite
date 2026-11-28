@@ -15,7 +15,7 @@ MODEL_LINES = (
     "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_APK_SHA = "2ba972b01d4178f81d4bdf8473001460b401d527276ddf4b83a2dcbe328443e2"
+HOME_APK_SHA = "dedafe75faaab614ca02ab7302f2df66218c584fc22968a9e51512dfe4a77fe2"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
 
 

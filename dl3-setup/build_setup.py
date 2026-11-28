@@ -25,7 +25,7 @@ CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
 MOD_SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce229"
 HOME = REPO / "releases/drive-home-1.0.2/DL3-DriveHome-1.0.2-NEMESIS.zip"
-HOME_SHA = "e7057b11b7e34206a2c4cce641ac336eed81b326d47a74a75127af9fc5ce775f"
+HOME_SHA = "e179626234cd672d13e31ce216669c80d8cbfa25fb3aa6925c5dd3803f438936"
 
 
 VERIFIED_MODELS = (
