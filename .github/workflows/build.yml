@@ -28,9 +28,15 @@ jobs:
           KEYSTORE_B64: ${{ secrets.DL3_SETUP_KEYSTORE_B64 }}
         run: |
           set -eu
-          [ -n "$KEYSTORE_B64" ] || { echo "::error::Set the DL3_SETUP_KEYSTORE_B64 secret (see AGENTS.md)."; exit 1; }
+          if [ -z "$KEYSTORE_B64" ]; then
+            # Without the key the source is still compiled, then the committed signed APK is checked and used.
+            echo "::warning::DL3_SETUP_KEYSTORE_B64 is not set; checking the committed signed APK instead (see AGENTS.md)."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
           mkdir -p ~/.cache/dl3-setup
           echo "$KEYSTORE_B64" | base64 -d > ~/.cache/dl3-setup/debug.keystore
+          echo "SIGNED=1" >> "$GITHUB_ENV"
       - name: JVM check (step logic)
         working-directory: dl3-setup/android
         run: |
@@ -47,6 +53,7 @@ jobs:
           bash dl3-setup/refresh/build.sh
           git diff --exit-code -- dl3-setup/refresh/release-files.jar
           bash dl3-setup/android/build.sh
+          [ "$SIGNED" = 1 ] || git checkout -- "$setup"
           verify_apk() {
             apk=$1 package=$2 code=$3 label=$4 fingerprint=$5 version=$6
             "$BUILD_TOOLS/apksigner" verify --min-sdk-version 19 --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
@@ -79,7 +86,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/dl3-setup/android/out/DL3Setup.apk" .
       # Only on a push whose head commit message has [commit-apk]. A push made with the job token starts no new run.
       - name: Commit the APK and the USB to this branch
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-apk]')
+        if: env.SIGNED == '1' && github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-apk]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

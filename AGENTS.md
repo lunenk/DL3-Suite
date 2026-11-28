@@ -6,7 +6,7 @@
   - 드라이브 홈: `android/drive-home-release.keystore`, `2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018`
   - CarPlay 1.0.1 모드: `hmgapi-mod/carplay-1.0.1.key.pem`, SPKI SHA-256 `ab81ed4a…` (2026-11-28 사용자 요청으로 새 키로 다시 서명. 예전 키 `7d47c8fb…`는 쓰지 않음). 다시 만들 때는 비공개 저장소의 `dl3-rc10/build_components.py --key`.
   - 로컬 빌드: `DEBUG_KEYSTORE=~/dl3-signing-keys/android/dl3-setup-debug.keystore bash dl3-setup/android/build.sh`
-  - CI: Actions secret `DL3_SETUP_KEYSTORE_B64`(keystore의 base64)로 서명합니다.
+  - CI: Actions secret `DL3_SETUP_KEYSTORE_B64`(keystore의 base64)가 있으면 서명합니다. 없으면 소스만 컴파일하고, 커밋된 서명 APK를 검사해 USB를 만듭니다(커밋은 안 함). 키 없이 서명을 바꿀 때는 로컬에서 jarsigner로 v1 서명합니다(API 19).
   - 키를 이 공개 저장소, 로그, 이슈, PR에 절대 올리지 않습니다.
 - **HMG-API와 NEMESIS는 설치·제거 대상이 아닙니다.** HMG-API 제거 후 부팅이 멈춘 사례가 있습니다.
 - **버전:** 단계 판단은 `dl3-setup/android/src/kr/dl3/setup/Plan.java`, 버전 대조는 `dl3-setup/build_setup.py`가 합니다.
