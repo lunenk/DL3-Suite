@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# Screenshots of the setup screen on an Android 4.4 emulator (Claude, 2026-11-28). A fake nemesis
+# (fake-nemesis.sh) answers the app's reads, so each state is drawn as the real app draws it.
+# Usage: screens.sh <DL3Setup.apk> <out dir>
+set -eu
+apk=$1 out=$2
+here=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$out"
+settle() {   # the emulator reports boot_completed before the framework is done starting
+    adb wait-for-device
+    for i in $(seq 1 90); do
+        [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] \
+            && adb shell pm path android 2>/dev/null | grep -q package: && break
+        sleep 2
+    done
+    sleep 15
+}
+settle
+adb root >/dev/null || true; sleep 3; settle
+adb remount
+if [ -n "${3:-}" ]; then python3 "$here/usb_check.py" "$3" --android; fi
+trap 'adb logcat -d > "$out/logcat.txt" 2>/dev/null || true' EXIT
+adb push "$here/fake-nemesis.sh" /system/xbin/nemesis >/dev/null
+adb shell chmod 755 /system/xbin/nemesis
+adb install -r "$apk"
+F=/data/local/tmp/fake
+tmp=$(mktemp -d)
+state() {
+    # The first four fixture fields are the registry row. pkg-info supplies the version and dependencies.
+    adb shell am force-stop kr.dl3.setup
+    printf '%s\n' "$1" > "$tmp/version"
+    printf '%b' "$2" > "$tmp/pkgs"
+    printf '%b' "$3" > "$tmp/queue"
+    if [ "$4" = yes ]; then echo '{"overrides":{"allow_network":["k5-dl3-usb-carplay"]}}' > "$tmp/hmgapi.json"
+    else echo '{"overrides":{}}' > "$tmp/hmgapi.json"; fi
+    printf 'dl3.setup|DL3 통합 설치|0|application\nusb-handler|USB Handler|1|service\nnemesis.update-monitor|Update Monitor|1|service\n' > "$tmp/packages.db"
+    cut -d '|' -f1-4 "$tmp/pkgs" >> "$tmp/packages.db"
+    adb shell "rm -r $F/nemesis $F/info 2>/dev/null; mkdir -p $F/info $F/nemesis/apps $F/hmgapi/settings; touch $F/calls; chmod 666 $F/calls"
+    while IFS='|' read -r id rest; do adb shell "mkdir -p $F/nemesis/apps/$id" </dev/null; done < "$tmp/packages.db"
+    adb shell "mkdir -p $F/nemesis/apps/dl3.setup/scripts"
+    adb push "$here/../package/scripts/registry.sh" "$F/nemesis/apps/dl3.setup/scripts/registry.sh" >/dev/null
+    while IFS='|' read -r id name locked types version depends; do
+        printf 'id=%s\nname=%s\npackage-version=%s\ndepends=%s\ninstalled=1\n' \
+            "$id" "$name" "$version" "$depends" > "$tmp/info"
+        adb push "$tmp/info" "$F/info/$id" >/dev/null
+    done < "$tmp/pkgs"
+    for f in version queue; do adb push "$tmp/$f" "$F/$f" >/dev/null; done
+    adb push "$tmp/packages.db" "$F/nemesis/packages.db" >/dev/null
+    adb push "$tmp/hmgapi.json" "$F/hmgapi/settings/hmgapi.json" >/dev/null
+    adb shell "chmod -R 755 $F/nemesis $F/info; chmod 755 $F $F/hmgapi $F/hmgapi/settings; chmod 644 $F/version $F/queue $F/hmgapi/settings/hmgapi.json"
+}
+wait_for_text() {
+    local expected=$1
+    # Wait for the async status read and first draw on slower emulators.
+    for i in $(seq 1 15); do
+        adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1 || continue
+        if adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null; then break; fi
+        sleep 1
+    done
+    adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null
+}
+show_screen() {
+    adb shell am force-stop kr.dl3.setup || { settle; adb shell am force-stop kr.dl3.setup; }
+    adb shell am start -n kr.dl3.setup/.Setup ${1:+--ez $1 true} >/dev/null
+    wait_for_text "$2"
+}
+shot() {
+    show_screen "${2:-}" "${3:-DL3 Wireless LAN AP}"
+    adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/$1.png" >/dev/null
+    echo "$out/$1.png"
+}
+button_coordinates() {
+    adb pull /data/local/tmp/setup-ui.xml "$tmp/ui.xml" >/dev/null
+    python3 - "$tmp/ui.xml" "$1" <<'PYTHON'
+import re, sys, xml.etree.ElementTree as ET
+button = next(n for n in ET.parse(sys.argv[1]).iter("node") if n.get("text") == sys.argv[2] and n.get("clickable") == "true")
+x0, y0, x1, y1 = map(int, re.findall(r"[0-9]+", button.get("bounds")))
+print((x0+x1)//2, (y0+y1)//2)
+PYTHON
+}
+verify_intro() {
+    adb pull /data/local/tmp/setup-ui.xml "$tmp/intro.xml" >/dev/null
+    python3 - "$tmp/intro.xml" "$1" <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+# Preserve literal attribute line breaks if KitKat's XML serializer did not encode them.
+xml = Path(sys.argv[1]).read_text(encoding="utf-8")
+xml = re.sub(r'\btext="[^"]*"', lambda attr: attr.group().replace("\n", "&#10;"), xml)
+nodes = list(ET.fromstring(xml).iter("node"))
+texts = [node.get("text", "") for node in nodes]
+assert "DL3 통합 설치" in texts, "Missing installer title"
+notice = ("이 패키지는 K5 DL3와 Apple CarPlay 조합에서만 동작을 확인했습니다.\n"
+          "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다.\n\n"
+          "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.")
+assert any(("\n" + notice + "\n") in ("\n" + body + "\n") for body in texts), "Missing full introductory notice"
+# the unplug notice is on the start screen only
+for phrase in ("AX900mini가 꽂혀 있으면 뽑아 주세요.", "모든 패키지의 설치가 끝날 때까지 무선랜 동글을 분리해 두세요."):
+    assert (sys.argv[2] != "legacy") == any(phrase in body for body in texts), phrase
+if sys.argv[2] == "legacy":
+    buttons = [node.get("text") for node in nodes if node.get("class") == "android.widget.Button"
+               and node.get("package") == "kr.dl3.setup" and node.get("clickable") == "true"]
+    assert buttons == ["NEMESIS 매니저 열기"], buttons
+    assert any("DL3 NEMESIS Wireless CarPlay + TBT" in body for body in texts)
+PYTHON
+}
+verify_connection_guide() {
+    adb pull /data/local/tmp/setup-ui.xml "$tmp/connection.xml" >/dev/null
+    python3 - "$tmp/connection.xml" <<'PYTHON'
+import sys
+import xml.etree.ElementTree as ET
+
+parts = ("모든 패키지의 설치가 끝났습니다.",
+         "AX900mini를 꽂아 주세요.",
+         "아이폰을 차량의 무선 CarPlay에 연결해 주세요.",
+         "연결되면 그 상태를 2분 이상 유지해 주세요.",
+         "연결이 끊기면 다시 연결된 때부터 2분을 세어 주세요.")
+guides = [node.get("text", "") for node in ET.parse(sys.argv[1]).iter("node")]
+guide = next(text for text in guides if parts[0] in text)
+positions = [guide.index(phrase) for phrase in parts]
+assert positions == sorted(positions), guide
+PYTHON
+}
+hmg='hmgapi|HMG-API|0|application|1.0.99.10|\n'
+ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\n'
+ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.1|\n'
+cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
+cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay|0|application|1.0.1|dl3.carplay.hotspot@>=1.0.1,hmgapi@>=1.0.99.10\n'
+home='kr.drive.home|드라이브 홈|0|application|1.0.2|\n'
+for size in 1280x456 800x480; do
+    adb shell wm size $size
+    adb shell wm density 160
+    state 1.16.9 'hmgapi|HMG-API|0|application|1.0.99.8|\n' '' no
+    shot "$size-1-missing"
+    state 1.17.1 "$hmg$ap_old" '' yes
+    shot "$size-0-start" "" "설치 시작"
+    verify_intro normal
+    # the guide's own scroll bar (GuideScroll): drag the guide up and capture where it ends
+    w=${size%x*} h=${size#*x}
+    adb shell input swipe $((w * 7 / 10)) $((h * 3 / 4)) $((w * 7 / 10)) $((h / 4)) 400
+    sleep 1
+    adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/$size-0-start-scrolled.png" >/dev/null
+    shot "$size-2-install" started "DL3 Wireless LAN AP 업데이트"
+    state 1.17.1 "$hmg$ap_old$cp_old" '' no
+    shot "$size-3-blocked" "" "NEMESIS 매니저 열기"
+    verify_intro legacy
+    state 1.17.1 "$hmg" '4 running install dl3.carplay.hotspot rc=0 unclean=0\n5 queued install hmgapi.k5-dl3-usb-carplay rc=0 unclean=0\n' no
+    adb shell "> $F/calls"
+    shot "$size-4-busy" started "설치하는 중"
+    sleep 3
+    adb pull "$F/calls" "$tmp/calls" >/dev/null
+    test "$(grep -c '^queue list$' "$tmp/calls")" -ge 2
+    if grep -v '^queue list$' "$tmp/calls"; then exit 1; fi
+    state 1.17.1 "$hmg$ap$cp$home" '' yes
+    shot "$size-5-done" started "설치 완료"
+    verify_connection_guide
+    shot "$size-6-remove" removing "CarPlay 제거"
+done
+# The install button was drawn while the registry was valid. A directory appearing
+# before the press must block queue submission and refresh the displayed step.
+state 1.17.1 "$hmg" '' no
+shot "before-stale-press" started
+coordinates=$(button_coordinates "DL3 Wireless LAN AP 설치")
+adb shell "mkdir $F/nemesis/apps/kr.drive.home"
+adb shell input tap $coordinates
+for i in $(seq 1 15); do
+    adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1 || continue
+    if adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'text="다시 조회"' >/dev/null; then break; fi
+    sleep 1
+done
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'text="다시 조회"' >/dev/null
+
+# A 3-row registry with working package folders must not offer an install/removal.
+state 1.17.1 '' '' no
+for id in battery.watchdog bluetooth.pan dl3.carplay.hotspot hmgapi hmgapi.k5-dl3-usb-carplay hmgapi.nemesis-shortcut kr.drive.home local.hkmc.factory82; do
+    adb shell "mkdir $F/nemesis/apps/$id"
+done
+shot "incomplete-registry" "" "설치 상태 확인"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'text="다시 조회"' >/dev/null
+adb pull "$F/nemesis/packages.db" "$tmp/actual.db" >/dev/null
+cmp "$tmp/packages.db" "$tmp/actual.db"
+adb pull "$F/calls" "$tmp/calls" >/dev/null
+if grep -E '^pkg-list|^queue (add|uninstall|delete)' "$tmp/calls"; then exit 1; fi
+# Exercise the reboot-pending guide after one successful install in the fake queue.
+# A missing Home package is the last install step. The stub reports success so the
+# setup's normal action handler records its pending reboot before the next read.
+state 1.17.1 "$hmg$ap$cp" '' yes
+show_screen started "드라이브 홈 설치"
+coordinates=$(button_coordinates "드라이브 홈 설치")
+adb shell input tap $coordinates
+wait_for_text "queued 1 kr.drive.home.zip"
+state 1.17.1 "$hmg$ap$cp$home" '' yes
+for size in 1280x456 800x480; do
+    adb shell wm size "$size"
+    show_screen started "다시 시작"
+    verify_connection_guide
+    adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/$size-7-restart.png" >/dev/null
+    # the confirmation dialog, then back out of it
+    coordinates=$(button_coordinates "다시 시작")
+    adb shell input tap $coordinates
+    wait_for_text "내비게이션을 다시 시작할까요?"
+    adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/$size-8-restart-dialog.png" >/dev/null
+    adb shell input keyevent 4
+done
+# Start the next test run without the reboot marker created by the fake install.
+adb shell pm clear kr.dl3.setup >/dev/null
+adb shell wm size reset; adb shell wm density reset

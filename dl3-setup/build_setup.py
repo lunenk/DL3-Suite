@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Assemble the DL3 1.0.1 USB from the verified NEMESIS components and Setup APK."""
+import argparse
+import base64
+import hashlib
+import io
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+
+from refresh_assets import refresh_entries
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+DATE = (2026, 11, 28, 0, 0, 0)
+OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
+SETUP_VERSION = "1.0.1"
+COMPONENTS = REPO / "releases/dl3-components-1.0.1"
+HOTSPOT = "dl3.carplay.hotspot"
+CARPLAY = "hmgapi.k5-dl3-usb-carplay"
+MOD_ID = "k5-dl3-usb-carplay"
+MOD_SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce229"
+HOME = REPO / "releases/drive-home-1.0.2/DL3-DriveHome-1.0.2-NEMESIS.zip"
+HOME_SHA = "e179626234cd672d13e31ce216669c80d8cbfa25fb3aa6925c5dd3803f438936"
+
+
+VERIFIED_MODELS = (
+    "이 패키지는 K5 DL3와 Apple CarPlay 조합에서만 동작을 확인했습니다."
+    "\n무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
+)
+RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
+HOME_FEATURE = "홈 화면에서 시계와 날씨를 확인하고, 폰 프로젝션의 연결 방식 아래에서 현재 재생 중인 곡명과 가수를 볼 수 있습니다."
+HOME_CAUTION = "업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다."
+SETUP_FEATURE = "DL3 Wireless LAN AP, DL3 Wireless CarPlay, 드라이브 홈의 설치·제거와 상태 확인을 제공합니다."
+SETUP_CAUTION = "설치 전 동글을 빼세요. 모두 설치하고 다시 시작한 뒤 동글을 꽂고 CarPlay 연결을 2분 이상 유지하세요."
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def pinned(path, want, what):
+    b = Path(path).read_bytes()
+    if sha(b) != want:
+        sys.exit(f"{what}: sha256 {sha(b)} is not the pinned {want}")
+    return b
+
+
+def pack(entries):
+    out = io.BytesIO()
+    with ZipFile(out, "w") as z:
+        for name, data in entries:
+            info = ZipInfo(name, DATE)
+            info.compress_type = ZIP_STORED if name.endswith((".zip", ".apk")) else ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, data)
+    return out.getvalue()
+
+
+# Generated descriptors use NEMESIS's quoted multiline values. In quoted text
+# only a backslash before a double quote or another backslash is an escape.
+METADATA_FIELD = re.compile(r'([\w.-]+)=(?:"((?:\\.|[^"\\])*)"|([^"\n]*))(?:\n|\Z)')
+
+
+def descriptor_fields(text):
+    header, _, body = text.partition("\n")
+    if header != "[nemesis]":
+        raise ValueError("Missing NEMESIS descriptor header")
+    fields = {}
+    while body and not body.startswith("["):
+        line, _, rest = body.partition("\n")
+        if not line or line.startswith(("#", ";")):
+            body = rest
+            continue
+        match = METADATA_FIELD.match(body)
+        if not match:
+            raise ValueError(f"Invalid NEMESIS field: {line}")
+        key, quoted, plain = match.groups()
+        if key in fields:
+            raise ValueError(f"Duplicate NEMESIS field: {key}")
+        fields[key] = plain if quoted is None else re.sub(r'\\(["\\])', r'\1', quoted)
+        body = body[match.end():]
+    # NEMESIS 1.17.1 meta_parse counts UTF-8 code points, including line breaks.
+    for key, limit in (("short-desc", 64), ("detailed-desc", 256)):
+        value = fields.get(key, "")
+        if not 0 < len(value) <= limit:
+            raise ValueError(f"{fields.get('id')}: {key} must contain 1–{limit} characters")
+        if r"\n" in value or "\r" in value or "\x00" in value:
+            raise ValueError(f"{fields.get('id')}: use physical LF for line breaks in {key}")
+    return fields
+
+
+def meta(zip_bytes):
+    with ZipFile(io.BytesIO(zip_bytes)) as archive:
+        return descriptor_fields(archive.read("NEMESIS.data").decode())
+
+
+def plan_constants():
+    src = (HERE / "android/src/kr/dl3/setup/Plan.java").read_text()
+    s = lambda name: re.search(rf'\b{name} = "([^"]+)"', src)[1]
+    arr = lambda name: sorted(re.findall(r'"([^"]+)"', re.search(rf"{name} = \{{([^}}]*)\}}", src)[1]))
+    return {"hmgapi": s("HMGAPI_VER"), "hotspot": (s("HOTSPOT_VER"), arr("HOTSPOT_CONFLICTS")),
+            "carplay": (s("CARPLAY_VER"), arr("CARPLAY_CONFLICTS")), "home": s("HOME_VER")}
+
+
+def read_components():
+    files = {}
+    for line in (COMPONENTS / "SHA256SUMS").read_text().splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64})  ([a-z0-9.-]+)", line)
+        if not match or match[2] in files:
+            sys.exit("Invalid or duplicate DL3 component checksum")
+        files[match[2]] = match[1]
+    names = [HOTSPOT + ".zip", CARPLAY + ".zip"]
+    if set(files) != set(names):
+        sys.exit("DL3 component checksum manifest must list both expected packages")
+    return [pinned(COMPONENTS / name, files[name], name) for name in names]
+
+
+def check_signed_mod(carplay):
+    with ZipFile(io.BytesIO(carplay)) as wrapper:
+        if wrapper.read("mod/id").decode().strip() != MOD_ID:
+            sys.exit("Wrong CarPlay mod/id")
+        nested = wrapper.read("mod/package.zip")
+    with ZipFile(io.BytesIO(nested)) as mod:
+        manifest_bytes = mod.read("META-HMGAPI/manifest.json")
+        manifest = json.loads(manifest_bytes)
+        signature = base64.b64decode(mod.read("META-HMGAPI/signature").strip(), validate=True)
+        if (manifest.get("id"), manifest.get("version")) != (MOD_ID, SETUP_VERSION):
+            sys.exit("Wrong signed CarPlay id or version")
+        # The wrapper checksum pins the release. Verify that the signature and every
+        # member carried into the USB also agree with the embedded HMG-API manifest.
+        names = mod.namelist()
+        if len(set(names)) != len(names):
+            sys.exit("Duplicate CarPlay mod member")
+        payload = set(names) - {"META-HMGAPI/manifest.json", "META-HMGAPI/signature"}
+        if manifest.get("files") != {name: sha(mod.read(name)) for name in payload}:
+            sys.exit("CarPlay mod contents differ from signed manifest")
+        descriptor = json.loads(mod.read("mod.json"))
+        if (descriptor.get("id"), descriptor.get("name"), descriptor.get("version")) != (
+                MOD_ID, "DL3 Wireless CarPlay", SETUP_VERSION):
+            sys.exit("Wrong CarPlay descriptor id, name or version")
+    with tempfile.TemporaryDirectory() as directory:
+        key = Path(directory) / "public.der"
+        sig = Path(directory) / "signature.der"
+        public_key = base64.b64decode(manifest["key"], validate=True)
+        if sha(public_key) != MOD_SIGNER_SHA:
+            sys.exit("Unexpected CarPlay release signing key")
+        key.write_bytes(public_key)
+        sig.write_bytes(signature)
+        subprocess.run(["openssl", "dgst", "-sha256", "-keyform", "DER", "-verify", str(key),
+                        "-signature", str(sig)], input=manifest_bytes, check=True)
+
+
+def integrated_home():
+    standalone = pinned(HOME, HOME_SHA, "Drive Home NEMESIS package")
+    with ZipFile(io.BytesIO(standalone)) as archive:
+        header = archive.read("NEMESIS.data").decode()
+        replacements = {
+            "short-desc": "시계·날씨와 폰 프로젝션의 현재 재생 곡 표시",
+            "detailed-desc": "\n\n".join((HOME_FEATURE, VERIFIED_MODELS, HOME_CAUTION, RESPONSIBILITY)),
+        }
+        for key, value in replacements.items():
+            header, count = re.subn(rf'^({key}=)"[^"\n]*"$',
+                                    lambda match: match[1] + '"' + value + '"', header, flags=re.M)
+            if count != 1:
+                sys.exit(f"Expected exactly one {key} in the pinned Drive Home package")
+        return pack([(name, header.encode() if name == "NEMESIS.data" else archive.read(name))
+                     for name in archive.namelist()])
+
+
+def setup_package(apk, payload):
+    description = "\n\n".join((SETUP_FEATURE, VERIFIED_MODELS, SETUP_CAUTION, RESPONSIBILITY))
+    data = f"""[nemesis]
+version=1.1
+id=dl3.setup
+name=DL3 통합 설치
+type=application
+package-version={SETUP_VERSION}
+short-desc="USB 핫스팟, 무선 CarPlay, 드라이브 홈 설치 및 제거"
+detailed-desc="{description}"
+os="{OS}"
+models="any"
+preinstall=scripts/pre.sh
+postinstall=scripts/post.sh
+
+[app.0]
+kind=apk
+path=app/DL3Setup.apk
+package=kr.dl3.setup
+component=kr.dl3.setup/.Setup
+"""
+    descriptor_fields(data)
+    entries = [("NEMESIS.data", data.encode()), ("app/DL3Setup.apk", apk)]
+    entries += [(f"scripts/{p.name}", p.read_bytes()) for p in sorted((HERE / "package/scripts").glob("*.sh"))]
+    entries += [(f"payload/{name}", b) for name, b in payload]
+    return pack(entries)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--setup-apk", required=True)
+    ap.add_argument("--output", required=True)
+    a = ap.parse_args()
+
+    hotspot, carplay = read_components()
+    home = integrated_home()
+    want = plan_constants()
+    for raw, package_id, name, version in ((hotspot, HOTSPOT, "DL3 Wireless LAN AP", SETUP_VERSION),
+                                           (carplay, CARPLAY, "DL3 Wireless CarPlay", SETUP_VERSION),
+                                           (home, "kr.drive.home", "드라이브 홈", want["home"])):
+        fields = meta(raw)
+        if (fields.get("id"), fields.get("name"), fields.get("package-version")) != (
+                package_id, name, version):
+            sys.exit(f"Wrong NEMESIS id, name or version in {package_id}")
+    for key, package in (("hotspot", hotspot), ("carplay", carplay)):
+        dependencies = set(meta(package).get("depends", "").split(","))
+        conflicts = sorted(item[1:].partition("@")[0] for item in dependencies if item.startswith("!"))
+        if (SETUP_VERSION, conflicts) != want[key]:
+            sys.exit(f"Plan.java {key} version or conflicts differ from the package")
+        if key == "carplay":
+            required = {f"hmgapi@>={want['hmgapi']}", f"{HOTSPOT}@>={SETUP_VERSION}"}
+            if not required.issubset(dependencies):
+                sys.exit("Missing HMG-API or LAN AP dependency in the CarPlay package")
+    check_signed_mod(carplay)
+    payload = [(HOTSPOT + ".zip", hotspot), (CARPLAY + ".zip", carplay), ("kr.drive.home.zip", home)]
+    setup = setup_package(Path(a.setup_apk).read_bytes(), payload)
+    usb = f"""[nemesis]
+version=1.1
+type=execute
+path=start-setup.sh
+"""
+    readme = (HERE / "README-USB.txt").read_bytes()
+    bootstrap = (HERE / "usb/start-setup.sh").read_text().replace("@SETUP_VERSION@", SETUP_VERSION)
+    out = pack([("NEMESIS.data", usb.encode()), ("start-setup.sh", bootstrap.encode()),
+                ("scripts/registry.sh", (HERE / "package/scripts/registry.sh").read_bytes()),
+                ("scripts/pre.sh", (HERE / "package/scripts/pre.sh").read_bytes()),
+                ("README.txt", readme), ("packages/dl3.setup.zip", setup)] + refresh_entries(setup, payload))
+    Path(a.output).write_bytes(out)
+    for name, b in payload + [("dl3.setup.zip", setup), (Path(a.output).name, out)]:
+        print(f"{sha(b)}  {name}")
+
+
+if __name__ == "__main__":
+    main()

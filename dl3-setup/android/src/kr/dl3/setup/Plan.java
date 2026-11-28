@@ -1,0 +1,446 @@
+package kr.dl3.setup;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What the head unit has, what this setup carries, and the one step to do next.
+ * Plain Java (no Android classes) so checks/PlanCheck.java runs it on a JVM.
+ * build_setup.py checks the versions and conflict lists below against the bundled packages.
+ * Claude (Anthropic), 2026-11-28.
+ */
+final class Plan {
+    static final String SELF = "dl3.setup";
+    static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0-rc.10";
+    static final String NEMESIS_MIN = "1.17.1";
+    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.1", CARPLAY_NAME = "DL3 Wireless CarPlay", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.2", HOME_NAME = "드라이브 홈";
+
+    static final String OLD_HOTSPOT = "DL3 USB Wi-Fi Hotspot";
+    static final String OLD_CARPLAY = "DL3 NEMESIS Wireless CarPlay + TBT";
+    static final String RC8_CARPLAY = "K5 DL3 HEV USB Wi-Fi CarPlay (rc8)";
+
+    // the "!id" items of each bundled package's depends=
+    static final String[] HOTSPOT_CONFLICTS = {"usbwifi.hotspot", "jmk-wifi", "korea.projection", "k5dl3.usbap.sync", "stock.hotspot"};
+    static final String[] CARPLAY_CONFLICTS = {"wireless.projection", "projection.tbt", "enhanced.projection",
+            "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt"};
+
+    enum Kind { DONE, TODO, MANUAL, BLOCKED, BUSY }
+
+    // what a button does
+    static final String A_INSTALL = "install", A_UNINSTALL = "uninstall", A_NETWORK = "network", A_UNNETWORK = "unnetwork",
+            A_REBOOT = "reboot", A_MANAGER = "manager", A_RETRY = "retry",
+            A_START = "start", A_REMOVE = "remove", A_REFRESH = "refresh", A_NONE = "";
+
+    static final class Step {
+        final String title, guide, action, button, pkg;   // pkg: the package an install or uninstall press is for
+        final Kind kind;
+
+        Step(String title, Kind kind, String guide, String action, String button) {
+            this(title, kind, guide, action, button, null);
+        }
+
+        Step(String title, Kind kind, String guide, String action, String button, String pkg) {
+            this.title = title;
+            this.kind = kind;
+            this.guide = guide;
+            this.action = action;
+            this.button = button;
+            this.pkg = pkg;
+        }
+    }
+
+    /** What the setup read on the head unit. */
+    static final class Facts {
+        String nemesis;                                     // `nemesis version`, null if it didn't answer
+        Map<String, String> pkgs;                            // null if registration, directories or required versions could not be verified
+        String hotspotName, carplayName, carplayDepends, homeName;
+        Boolean allowNetwork;                               // hmgapi.json lists the mod; null = couldn't read it
+        String rebootFor;                                   // an action done in this boot that needs a restart, or null
+        boolean queueUnknown;
+        boolean queueBusy;                                  // a NEMESIS queue job is queued or running
+        String queueFailed;                                 // "<seq> <id>" of a failed job for a bundled package
+    }
+
+    /** The screen: the ordered list of steps, the one the main button acts on, and an optional second button. */
+    static final class Screen {
+        final List<Step> steps = new ArrayList<Step>();
+        Step current;
+        String altLabel, altAction;
+    }
+
+    private static final String MANAGER = "NEMESIS 매니저 열기";
+    private static final String WARNING = "이 패키지는 K5 DL3와 Apple CarPlay 조합에서만 동작을 확인했습니다.\n무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다.\n\n설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.";
+    private static final String ANTENNA_TIP = "오른쪽 위 안테나 아이콘을 누르면 핫스팟 상태와 점검할 항목을 볼 수 있습니다.";
+    private static final String CLOCK_TIP = "왼쪽 위 시계를 길게 누르면 ‘런처 메뉴’가 열립니다.\n여기서 배경화면이나 시계 표시를 바꿀 수 있습니다.";
+    private static final String DONGLE_OFF = "AX900mini가 꽂혀 있으면 뽑아 주세요.\n모든 패키지의 설치가 끝날 때까지 무선랜 동글을 분리해 두세요.";
+    private static final String INSTALLED = "모든 패키지의 설치가 끝났습니다.\n";
+    private static final String REBOOT_FIRST = "무선랜 동글(AX900mini)을 꽂지 않은 상태에서 ‘다시 시작’을 눌러 주세요.\n다시 시작해야 무선 CarPlay가 연결됩니다.";
+    private static final String PICK_HOME = "다시 시작한 뒤 홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.";
+    private static final String DONGLE_IN = "드라이브 홈 오른쪽 위 안테나 아이콘을 눌러 주세요.\n‘AX 분리 확인’, ‘다시 연결’ 또는 ‘연결 대기’가 보이면 AX900mini를 꽂아 주세요.";
+    private static final String CONNECT_CARPLAY = "아이폰을 차량의 무선 CarPlay에 연결해 주세요.\n연결되면 그 상태를 2분 이상 유지해 주세요.\n연결이 끊기면 다시 연결된 때부터 2분을 세어 주세요.";
+    static final String UNPLUGGED = "설치 USB와 무선랜 동글(AX900mini)이 빠져 있는지 확인해 주세요.";
+    static final String FIREWALL = "CarPlay 연결 허용";
+
+    /** Each argument is one action. Its other lines belong under the same number. */
+    static String numbered(int first, String... items) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < items.length; i++) {
+            String prefix = (first + i) + ". ";
+            if (text.length() > 0) text.append('\n');
+            text.append(prefix).append(items[i].replace("\n", "\n" + prefix.replaceAll("[^ ]", " ")));
+        }
+        return text.toString();
+    }
+
+    /** Install: one row and one press per package, then the firewall setting. */
+    static Screen screen(Facts f) {
+        Screen unknown = pending(f, false);
+        if (unknown != null) return unknown;
+        Screen s = new Screen();
+        // HMG-API 1.1.0-rc.10 and NEMESIS 1.17.1 are prerequisites the owner installs: not steps here (see first())
+        String hs = f.pkgs.get(HOTSPOT), cp = f.pkgs.get(CARPLAY), home = f.pkgs.get(HOME), t, c;
+
+        t = HOTSPOT_NAME + " " + HOTSPOT_VER;
+        c = installed(f, HOTSPOT_CONFLICTS);
+        if (HOTSPOT_VER.equals(hs) && HOTSPOT_NAME.equals(f.hotspotName)) s.steps.add(done(t));
+        else if (hs != null && !legacyHotspot(f)) s.steps.add(unsupported(t, hs));
+        else if (c != null) s.steps.add(blocked(t, removeGuide(c)));
+        else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다.",
+                HOTSPOT_NAME, HOTSPOT));
+
+        t = CARPLAY_NAME + " " + CARPLAY_VER;
+        c = installed(f, CARPLAY_CONFLICTS);
+        Step carplay;
+        if (currentCarplay(f)) carplay = done(t);
+        else if (cp != null && legacyCarplay(f)) {
+            carplay = blocked(t, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
+                    + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
+        } else if (cp != null) carplay = unsupported(t, cp);
+        else if (c != null) carplay = blocked(t, removeGuide(c));
+        else carplay = put(t, null, CARPLAY_VER, "아이폰을 무선으로 연결하고 계기판에서 길안내를 볼 수 있습니다.\n처음 연결할 때는 안전한 곳에 주차한 뒤 아이폰의 Wi-Fi와 Bluetooth를 켜 주세요.", CARPLAY_NAME, CARPLAY);
+        s.steps.add(carplay);
+
+        t = HOME_NAME + " " + HOME_VER;
+        if (HOME_VER.equals(home) && HOME_NAME.equals(f.homeName)) s.steps.add(done(t));
+        else if (home != null && !legacyHome(f)) s.steps.add(unsupported(t, home));
+        else s.steps.add(put(t, home, HOME_VER, "홈 화면에서 시계와 날씨, 현재 재생 중인 곡을 확인할 수 있습니다.\n"
+                + (home == null ? "배경화면과 시계 설정은 주차한 뒤 변경해 주세요." : "업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다."), HOME_NAME, HOME));
+
+        t = FIREWALL;
+        if (Boolean.TRUE.equals(f.allowNetwork)) s.steps.add(done(t));
+        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘연결 허용’을 눌러 주세요.\n이제 무선 CarPlay가 차량용 Wi-Fi를 쓸 수 있습니다."), A_NETWORK, "연결 허용"));
+
+        if (!ready(f)) s.current = missing(f);
+        else {
+            s.current = pick(f, s.steps, false);
+            if (f.queueFailed == null) {
+                // The old CarPlay depends on the old AP and has a different HMG author.
+                if (cp != null && carplay.kind == Kind.BLOCKED) s.current = carplay;
+                for (Step row : s.steps) {
+                    if (row.kind == Kind.BLOCKED && A_NONE.equals(row.action)) {
+                        s.current = row;
+                        break;
+                    }
+                }
+            }
+        }
+        return s;
+    }
+
+    /** A package to install, or to update when an older one is there: the row says which, and so does the button. */
+    private static Step put(String title, String have, String want, String what, String name, String pkg) {
+        String action = have == null ? " 설치" : " 업데이트";
+        String version = have == null ? "" : "현재 버전 " + have + "에서 " + want + " 버전으로 업데이트합니다.\n";
+        return new Step(have == null ? title : title + action, Kind.TODO, numbered(1, "‘" + name + action + "’ 버튼을 눌러 주세요.\n" + version + what) + "\n\n" + WARNING,
+                A_INSTALL, name + action, pkg);
+    }
+
+    private static boolean currentCarplay(Facts f) {
+        return CARPLAY_VER.equals(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
+                && hasDependency(f, HOTSPOT + "@>=" + HOTSPOT_VER) && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
+    }
+
+    private static boolean hasDependency(Facts f, String token) {
+        return f.carplayDepends != null && Arrays.asList(f.carplayDepends.split(",")).contains(token);
+    }
+
+    private static boolean legacyCarplay(Facts f) {
+        String version = f.pkgs.get(CARPLAY);
+        // The 2026 rc8 release already used the same ID and version as the new stable package.
+        if (RC8_CARPLAY.equals(f.carplayName)) {
+            return "1.0.1".equals(version) && hasDependency(f, "k5dl3.usbap.sync") && hasDependency(f, "usbwifi.hotspot");
+        }
+        return OLD_CARPLAY.equals(f.carplayName) && Arrays.asList(
+                "1.5.3", "1.9", "1.9.1", "1.98.1", "1.98.2", "1.98.3", "2.0.0").contains(version);
+    }
+
+    private static boolean legacyHotspot(Facts f) {
+        return OLD_HOTSPOT.equals(f.hotspotName)
+                && Arrays.asList("1.5.12", "1.5.14", "1.5.15", "1.5.16").contains(f.pkgs.get(HOTSPOT));
+    }
+
+    private static boolean legacyHome(Facts f) {
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1").contains(f.pkgs.get(HOME));
+    }
+
+    private static Step unsupported(String title, String installedVersion) {
+        return new Step(title, Kind.BLOCKED, "설치된 버전 " + installedVersion
+                + "은 이 설치본으로 변경할 수 없습니다. 설치된 패키지의 버전과 배포처를 확인해 주세요.\n\n" + WARNING, A_NONE, null);
+    }
+
+    static String updates(Facts f) {
+        List<String> updates = new ArrayList<String>();
+        if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + HOTSPOT_VER);
+        String home = f.pkgs.get(HOME);
+        if (legacyHome(f)) updates.add("드라이브 홈 " + home + " → " + HOME_VER);
+        if (updates.isEmpty()) return null;
+        return updates.size() == 1 ? updates.get(0) : updates.get(0) + "\n" + updates.get(1);
+    }
+
+    /** Remove: the reverse, one press each. HMG-API and NEMESIS stay: removing HMG-API has left a unit stuck at boot. */
+    static Screen removal(Facts f) {
+        Screen unknown = pending(f, true);
+        if (unknown != null) return unknown;
+        Screen s = new Screen();
+        if (!ready(f)) {
+            s.current = missing(f);
+            return s;
+        }
+        Screen installed = screen(f);
+        if (installed.current.kind == Kind.BLOCKED && !A_RETRY.equals(installed.current.action)) return installed;
+
+        String t = CARPLAY_NAME + " 제거";
+        if (!f.pkgs.containsKey(CARPLAY)) s.steps.add(done(t));
+        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘CarPlay 제거’를 눌러 주세요.\n이 모드의 무선 CarPlay와 계기판 길안내가 꺼집니다."),
+                A_UNINSTALL, "CarPlay 제거", CARPLAY));
+        t = HOTSPOT_NAME + " 제거";
+        if (!f.pkgs.containsKey(HOTSPOT)) s.steps.add(done(t));
+        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘핫스팟 제거’를 눌러 주세요.\nUSB 동글로 만든 차량용 Wi-Fi가 꺼집니다."),
+                A_UNINSTALL, "핫스팟 제거", HOTSPOT));
+        t = "드라이브 홈 제거";
+        if (!f.pkgs.containsKey(HOME)) s.steps.add(done(t));
+        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘드라이브 홈 제거’를 눌러 주세요.\n저장한 배경화면과 시계 설정도 함께 지워집니다."),
+                A_UNINSTALL, "드라이브 홈 제거", HOME));
+        t = "CarPlay 연결 허용 해제";
+        if (!Boolean.TRUE.equals(f.allowNetwork)) s.steps.add(done(t));
+        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘허용 해제’를 눌러 주세요.\n설치할 때 허용한 CarPlay의 Wi-Fi 연결을 해제합니다."), A_UNNETWORK, "허용 해제"));
+        s.current = pick(f, s.steps, true);
+        return s;
+    }
+
+    /** True when something of this setup is on the unit, so there is something to remove. */
+    static boolean removable(Facts f) {
+        return f.pkgs.containsKey(CARPLAY) || f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(HOME) || Boolean.TRUE.equals(f.allowNetwork);
+    }
+
+    /** The prerequisites: HMG-API 1.1.0-rc.10 and NEMESIS 1.17.1, both installed by the owner. */
+    static boolean ready(Facts f) {
+        String hm = f.pkgs.get(HMGAPI);
+        return hm != null && cmp(hm, HMGAPI_VER) >= 0 && f.nemesis != null && cmp(f.nemesis, NEMESIS_MIN) >= 0;
+    }
+
+    private static String versions(Facts f) {
+        return "현재 버전  HMG-API " + hmgapiName(f.pkgs.get(HMGAPI)) + " / NEMESIS " + f.nemesis;
+    }
+
+    private static Screen pending(Facts f, boolean removing) {
+        if (f.queueBusy && !f.queueUnknown) {
+            Screen s = new Screen();
+            s.current = new Step(removing ? "제거하는 중" : "설치하는 중", Kind.BUSY,
+                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.", A_NONE, null);
+            return s;
+        }
+        String reason;
+        if (f.queueUnknown) {
+            reason = "NEMESIS 설치 대기열을 확인할 수 없습니다.";
+        } else if (f.pkgs == null || f.pkgs.isEmpty()) {
+            reason = "NEMESIS 등록 목록과 패키지 폴더를 확인할 수 없습니다.";
+        } else if (!numericVersion(f.pkgs.get(HMGAPI))) {
+            reason = "NEMESIS 패키지 목록에서 HMG-API 버전을 확인할 수 없습니다.";
+        } else if (!numericVersion(f.nemesis)) {
+            reason = "NEMESIS 버전을 확인할 수 없습니다.";
+        } else {
+            return null;
+        }
+        Screen s = new Screen();
+        s.current = new Step("설치 상태 확인", Kind.BLOCKED, reason + "\n‘다시 조회’를 누르면 현재 상태를 확인합니다.", A_REFRESH, "다시 조회");
+        return s;
+    }
+
+    /** What stands in for every step while a prerequisite is missing: what to install, and where. */
+    private static Step missing(Facts f) {
+        String hm = f.pkgs.get(HMGAPI);
+        List<String> steps = new ArrayList<String>();
+        steps.add(versions(f));
+        if (cmp(hm, HMGAPI_VER) < 0)
+            steps.add("HMG-API " + HMGAPI_NAME + " 이상을 설치한 뒤 내비게이션을 다시 시작해 주세요.\n기존 HMG-API는 지우지 말고 덮어 설치해 주세요.");
+        if (f.nemesis == null || cmp(f.nemesis, NEMESIS_MIN) < 0)
+            steps.add("NEMESIS 매니저를 열어 주세요.\nSettings에서 Check for updates를 눌러 " + NEMESIS_MIN + " 이상으로 업데이트해 주세요.");
+        steps.add("‘DL3 통합 설치’를 다시 열어 주세요.");
+        return new Step("설치 준비", Kind.BLOCKED, WARNING + "\n\n" + numbered(1, steps.toArray(new String[steps.size()])), A_MANAGER, MANAGER);
+    }
+
+    /** What the app shows when it opens: the requirements, a start button, and 제거 when there is something to remove. */
+    static Screen first(Facts f) {
+        Screen s = screen(f);
+        if (s.current.kind == Kind.BUSY || s.current.kind == Kind.BLOCKED) return s;
+        if (ready(f)) {
+            String pending = updates(f);
+            boolean installing = A_INSTALL.equals(s.current.action);
+            String label = installing ? "설치 시작" : "설치 상태 확인";
+            String preparation = installing ? "설치 USB를 빼 주세요.\n" + DONGLE_OFF : "모든 패키지가 이미 설치되어 있습니다.";
+            s.current = new Step("설치 준비", Kind.TODO, WARNING + "\n\n" + numbered(1, preparation,
+                    "‘" + label + "’ 버튼을 눌러 주세요.\n" + versions(f) + (pending == null ? "" : "\n업데이트할 항목\n" + pending)), A_START, label);
+        }
+        if (ready(f) && removable(f)) {
+            s.altLabel = "제거";
+            s.altAction = A_REMOVE;
+        }
+        return s;
+    }
+
+    private static Step pick(Facts f, List<Step> steps, boolean removing) {
+        if (f.queueFailed != null) return new Step(removing ? "제거가 중단됐습니다" : "설치가 중단됐습니다", Kind.BLOCKED,
+                numbered(1, "아래 오류 내용을 확인해 주세요.\n작업 번호 및 항목  " + f.queueFailed, "‘다시 확인’을 눌러 주세요."), A_RETRY, "다시 확인");
+        for (int i = 0; i < steps.size(); i++) if (steps.get(i).kind != Kind.DONE) return steps.get(i);
+        if (f.rebootFor != null) return new Step(removing ? "제거 마무리" : "설치 완료", Kind.TODO,
+                removing ? numbered(1, "‘다시 시작’을 눌러 주세요.\n내비게이션이 다시 켜지면 제거가 끝납니다.")
+                        : INSTALLED + numbered(1, REBOOT_FIRST, PICK_HOME, DONGLE_IN, CONNECT_CARPLAY)
+                                + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP),
+                A_REBOOT, "다시 시작");
+        if (removing) return new Step("제거 완료", Kind.DONE,
+                numbered(1, "설치 도구도 지우려면 NEMESIS 매니저의 My Packages에서 ‘DL3 통합 설치’를 선택해 주세요.",
+                        "Uninstall을 눌러 주세요."), A_NONE, null);
+        return new Step("설치 완료", Kind.DONE, INSTALLED + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", "AX900mini를 아직 꽂지 않았다면 " + DONGLE_IN, CONNECT_CARPLAY) + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP), A_NONE, null);
+    }
+
+    /** The row the right side is about; while NEMESIS works, the first row not done. */
+    static boolean isAt(Step row, Step current) {
+        if (row.kind == Kind.DONE) return false;
+        return row.title.equals(current.title) || (current.kind == Kind.BUSY && row.pkg != null && row.pkg.equals(current.pkg));
+    }
+
+    /** HMG-API's NEMESIS package versions 1.0.99.N are its 1.1.0-rc.N. */
+    static String hmgapiName(String v) {
+        return v.startsWith("1.0.99.") ? "1.1.0-rc." + v.substring(7) : v;
+    }
+
+    private static Step done(String title) {
+        return new Step(title, Kind.DONE, "", A_NONE, null);
+    }
+
+    private static Step blocked(String title, String guide) {
+        return new Step(title, Kind.BLOCKED, WARNING + "\n\n" + guide, A_MANAGER, MANAGER);
+    }
+
+    private static String removeGuide(String what) {
+        String remove = "기존 항목을 지워야 설치를 계속할 수 있습니다.\nNEMESIS 매니저의 My Packages에서 ‘" + what + "’ 항목을 선택하고 Uninstall을 눌러 주세요.\nHMG-API는 지우지 마세요.";
+        String resume = "내비게이션을 다시 시작한 뒤 ‘DL3 통합 설치’를 열어 주세요.";
+        return numbered(1, remove, resume);
+    }
+
+    private static String installed(Facts f, String[] ids) {
+        for (int i = 0; i < ids.length; i++) if (f.pkgs.containsKey(ids[i])) return ids[i];
+        return null;
+    }
+
+    /** Dotted numbers, as NEMESIS compares them (1.2 == 1.2.0). A part that isn't a number sorts lowest. */
+    static int cmp(String a, String b) {
+        String[] x = a.trim().split("\\."), y = b.trim().split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            long p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
+            if (p != q) return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+
+    private static long num(String s) {
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    static boolean numericVersion(String version) {
+        if (version == null || !version.matches("[0-9]+(\\.[0-9]+)*")) return false;
+        for (String part : version.split("\\.")) if (num(part) < 0) return false;
+        return true;
+    }
+
+    /** registry.sh emits the matching database only after checking the directories; require its end marker. */
+    static Map<String, String> parseRegistry(int rc, String text) {
+        if (rc != 0 || text == null || !text.endsWith("@end\n")) return null;
+        String rows = text.substring(0, text.length() - 5);
+        if (!rows.endsWith("\n")) return null;
+        Map<String, String> registered = new HashMap<String, String>();
+        for (String line : rows.split("\n")) {
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            String[] fields = line.split("\\|", -1);
+            if (fields.length != 4 || !fields[0].matches("[A-Za-z0-9_.-]+")
+                    || !("0".equals(fields[2]) || "1".equals(fields[2]))
+                    || registered.put(fields[0], "") != null) return null;
+        }
+        return registered.containsKey(SELF) ? registered : null;
+    }
+
+    static String installedVersion(Facts f, String id, int rc, String text) {
+        if (rc != 0 || text == null) return null;
+        String version = null, packageId = null, installed = null, name = null, depends = null;
+        for (String line : text.split("\n")) {
+            if (line.startsWith("package-version=")) {
+                if (version != null) return null;
+                version = line.substring("package-version=".length());
+            } else if (line.startsWith("name=")) {
+                if (name != null) return null;
+                name = line.substring(5);
+            } else if (line.startsWith("depends=")) {
+                if (depends != null) return null;
+                depends = line.substring(8);
+            } else if (line.startsWith("id=")) {
+                if (packageId != null) return null;
+                packageId = line.substring(3);
+            } else if (line.startsWith("installed=")) {
+                if (installed != null) return null;
+                installed = line.substring("installed=".length());
+            }
+        }
+        if (!id.equals(packageId) || !"1".equals(installed) || !numericVersion(version)) return null;
+        if (HOTSPOT.equals(id)) f.hotspotName = name;
+        if (HOME.equals(id)) f.homeName = name;
+        if (CARPLAY.equals(id)) {
+            f.carplayName = name;
+            f.carplayDepends = depends;
+        }
+        return version;
+    }
+
+    /** A failed or malformed queue reply cannot authorize a new operation. */
+    static void readQueue(Facts f, int rc, String out) {
+        f.queueBusy = false;
+        f.queueFailed = null;
+        f.queueUnknown = rc != 0 || out == null;
+        if (f.queueUnknown) return;
+        for (String line : out.split("\n")) {
+            if (line.trim().isEmpty() || "reboot requested".equals(line)) continue;
+            String[] p = line.trim().split("\\s+");
+            if (p.length < 6 || !p[0].matches("[0-9]{1,8}")
+                    || !p[1].matches("queued|running|failed|interrupted")
+                    || !p[4].matches("rc=-?[0-9]+") || !p[5].matches("unclean=[01]")) {
+                f.queueUnknown = true;
+                return;
+            }
+            if (p[1].equals("queued") || p[1].equals("running")) f.queueBusy = true;
+            else if (f.queueFailed == null && ours(p[3])) f.queueFailed = p[0] + " " + p[3];
+        }
+    }
+
+    private static boolean ours(String id) {
+        return id.equals(HOTSPOT) || id.equals(CARPLAY) || id.equals(HOME);
+    }
+}

@@ -1,0 +1,152 @@
+name: DL3 setup APK and USB
+# Claude (Anthropic), 2026-11-28. Builds the DL3 통합 설치 app (dl3-setup/android/build.sh), runs its
+# JVM check, assembles the USB with dl3-setup/build_setup.py, and takes screenshots of the app on an
+# Android 4.4 emulator with a fake nemesis. The keystore comes from the DL3_SETUP_KEYSTORE_B64 secret
+# (the copy kept in the private lunenk/DL3-signing-keys repository).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write   # only the [commit-apk] step writes
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK platform 19 and build-tools 35.0.0
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-19" "build-tools;35.0.0" > /dev/null
+      - name: Signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.DL3_SETUP_KEYSTORE_B64 }}
+        run: |
+          set -eu
+          if [ -z "$KEYSTORE_B64" ]; then
+            # Without the key the source is still compiled, then the committed signed APK is checked and used.
+            echo "::warning::DL3_SETUP_KEYSTORE_B64 is not set; checking the committed signed APK instead (see AGENTS.md)."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          mkdir -p ~/.cache/dl3-setup
+          echo "$KEYSTORE_B64" | base64 -d > ~/.cache/dl3-setup/debug.keystore
+          echo "SIGNED=1" >> "$GITHUB_ENV"
+      - name: JVM check (step logic)
+        working-directory: dl3-setup/android
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/checks"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/checks" src/kr/dl3/setup/Plan.java checks/PlanCheck.java
+          java -cp "$RUNNER_TEMP/checks" kr.dl3.setup.PlanCheck
+      - name: Build the APK
+        run: |
+          set -eu
+          export PLATFORM_JAR="$ANDROID_HOME/platforms/android-19/android.jar"
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          setup=dl3-setup/android/out/DL3Setup.apk
+          bash dl3-setup/refresh/build.sh
+          git diff --exit-code -- dl3-setup/refresh/release-files.jar
+          bash dl3-setup/android/build.sh
+          [ "$SIGNED" = 1 ] || git checkout -- "$setup"
+          verify_apk() {
+            apk=$1 package=$2 code=$3 label=$4 fingerprint=$5 version=$6
+            "$BUILD_TOOLS/apksigner" verify --min-sdk-version 19 --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
+            cert=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt")
+            test "$cert" = "$fingerprint"
+            "$BUILD_TOOLS/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+            grep -Fq "package: name='$package' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/badging.txt"
+            "$BUILD_TOOLS/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
+            grep -F "android:label(" "$RUNNER_TEMP/manifest.txt" | grep -Fq "(Raw: \"$label\")"
+          }
+          verify_apk "$setup" kr.dl3.setup 7 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.0.1
+          unzip -p releases/drive-home-1.0.2/DL3-DriveHome-1.0.2-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
+          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 14 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.0.2
+      - name: Save the verified signed installer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DL3-signed-Setup-APK
+          path: dl3-setup/android/out/DL3Setup.apk
+          if-no-files-found: error
+      - name: Assemble and check the USB
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/usb"
+          python3 dl3-setup/build_setup.py --setup-apk dl3-setup/android/out/DL3Setup.apk \
+            --output "$RUNNER_TEMP/usb/DL3-Setup-1.0.1-USB.zip"
+          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-1.0.1-USB.zip"
+          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-1.0.1-USB.zip"
+          cd "$RUNNER_TEMP/usb"
+          sha256sum DL3-Setup-1.0.1-USB.zip > SHA256SUMS
+          cp "$GITHUB_WORKSPACE/dl3-setup/android/out/DL3Setup.apk" .
+      # Only on a push whose head commit message has [commit-apk]. A push made with the job token starts no new run.
+      - name: Commit the APK and the USB to this branch
+        if: env.SIGNED == '1' && github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-apk]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p releases/dl3-suite-1.0.1
+          cp "$RUNNER_TEMP/usb/DL3-Setup-1.0.1-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.0.1/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.0.1
+          git commit -m "DL3 setup 1.0.1: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
+          git pull --rebase -X theirs "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DL3-Setup
+          path: ${{ runner.temp }}/usb/
+          if-no-files-found: error
+  screens:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: DL3-Setup
+          path: artifact
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Screenshots on Android 4.4 (API 19)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 19
+          target: default
+          arch: x86
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system -skin 1280x456
+          disable-animations: true
+          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-1.0.1-USB.zip
+      # Only on a push whose head commit message has [commit-screens]: the screenshots go in dl3-setup/screens.
+      - name: Commit the screenshots to this branch
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-screens]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p dl3-setup/screens
+          cp screens/*.png dl3-setup/screens/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dl3-setup/screens
+          git commit -m "DL3 setup: emulator screenshots from CI run $GITHUB_RUN_ID ($GITHUB_SHA)"
+          # the build job may have pushed the APK commit first
+          git pull --rebase -X theirs "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DL3-Setup-screens
+          path: screens
