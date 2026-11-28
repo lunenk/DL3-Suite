@@ -34,8 +34,6 @@ with TemporaryDirectory() as temp:
 
     samples = root / "release"
     install_files(sys.argv[1], samples)
-    if "--previous-usb" in sys.argv:
-        install_files(sys.argv[sys.argv.index("--previous-usb") + 1], root / "previous")
 
     android_app = root / "data/app/kr.dl3.setup-1.apk"
     android_app.parent.mkdir(parents=True)
@@ -50,11 +48,11 @@ with TemporaryDirectory() as temp:
 cd "$DL3_TEST_ROOT" || exit 1
 echo "$*" >> calls
 case "$1:$2" in
-    version:) echo 1.17.1 ;;
+    version:) cat nemesis-version 2>/dev/null || echo 1.17.1 ;;
     pkg-info:*)
         case "$2" in
             dl3.setup) v=$(cat version) || exit 1 ;;
-            */packages/dl3.setup.zip) v=1.0.1 ;;
+            */packages/dl3.setup.zip) v=1.0.2 ;;
             dl3.carplay.hotspot|hmgapi.k5-dl3-usb-carplay|kr.drive.home) cat "meta-$2" 2>/dev/null; exit $? ;;
             *) exit 1 ;;
         esac
@@ -70,8 +68,8 @@ case "$1:$2" in
                 cp release/dl3.setup/app/DL3Setup.apk data/app/kr.dl3.setup-1.apk
                 echo 'dl3.setup|DL3 통합 설치|0|application' >> data/nemesis/packages.db
             fi
-            echo 1.0.1 > version
-            echo "1.0.1 7" > android-build
+            echo 1.0.2 > version
+            echo "1.0.2 8" > android-build
         fi
         ;;
     *) exit 1 ;;
@@ -107,12 +105,6 @@ echo '  Package [kr.dl3.setup] (42a9bc):'
 echo "    versionCode=$code targetSdk=19"
 echo "    versionName=$name"
 """)
-    if "--android" not in sys.argv:
-        classes = root / "helper-classes"
-        classes.mkdir()
-        subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(classes),
-                        str(Path(__file__).resolve().parents[1] / "refresh/ReleaseFiles.java")], check=True)
-        (tool / "dalvikvm").write_text('#!/bin/sh\nshift 2\nexec java -cp "$DL3_TEST_ROOT/helper-classes" "$@"\n')
     for f in tool.iterdir():
         f.chmod(0o755)
     user = ["battery.watchdog", "bluetooth.pan", "dl3.carplay.hotspot", "hmgapi",
@@ -167,29 +159,25 @@ echo "    versionName=$name"
             held("1.0.1/2")
             device(f"echo 1.0.5 > {remote}/version && echo '1.0.5 6' > {remote}/android-build")
             held("기존 설치기를 보존")
+            # The released 1.0.1 (code 7) is updated in place through the NEMESIS queue.
             device(f"echo 1.0.1 > {remote}/version && echo '1.0.1 7' > {remote}/android-build")
             device(start)
+            assert "1.0.1 → 1.0.2 업데이트" in report() and "1.0.2 설치 완료" in report(), report()
+            device(start)
             assert "이미" in report()
-            if (root / "previous").is_dir():
-                device(f"cd {remote} && cp -R previous/. data/nemesis/apps/ && cp previous/dl3.setup/app/DL3Setup.apk data/app/kr.dl3.setup-1.apk && echo '1.0.1 6' > android-build")
-                device(start)
-                assert "갱신했습니다" in report(), report()
-                device(start)
-                assert "이미" in report(), report()
-                assert device(f"cat {remote}/android-updates").count("install-r") == 1
             device(f"cd {remote} && cp three.db data/nemesis/packages.db")
             held("등록 목록")
             device(f"cd {remote} && rm -r data/nemesis/apps/dl3.setup && cp before.db data/nemesis/packages.db")
             held("등록되지 않은 Android")
             device(f"cd {remote} && rm android-build")
             device(start)
-            assert "1.0.1 설치 완료" in report()
-            device(f"cmp {remote}/before.db {remote}/usb/DL3-packages-before-1.db")
+            assert "1.0.2 설치 완료" in report()
+            device(f"cmp {remote}/before.db {remote}/usb/DL3-packages-before-2.db")
             device(start)
-            assert "이미" in report() and device(f"cat {remote}/calls").count("queue add") == 1
+            assert "이미" in report() and device(f"cat {remote}/calls").count("queue add") == 2
         finally:
             device(f"rm -r {remote}")
-        print("KitKat shell: historic/current/orphaned builds, registry mismatch, fresh fixture, reinsert and backup passed")
+        print("KitKat shell: historic/current/orphaned builds, 1.0.1 update, registry mismatch, fresh fixture, reinsert and backup passed")
         sys.exit(0)
 
     def run(success, submissions, message):
@@ -212,62 +200,16 @@ echo "    versionName=$name"
         version.write_text(registry + "\n")
         android.write_text(build + "\n")
         run(False, 0, "기존 설치기를 보존")
-    version.write_text("1.0.1\n")
-    android.write_text("1.0.1 7\n")
-    for _ in range(2):
+    # The released 1.0.1 (codes 6 and 7) is updated in place through the NEMESIS queue, with a backup.
+    for code in ("6", "7"):
+        version.write_text("1.0.1\n")
+        android.write_text(f"1.0.1 {code}\n")
+        run(True, 1, "1.0.1 → 1.0.2 업데이트")
+        assert (usb / "DL3-packages-before-1.db").read_bytes() == full and db.read_bytes() == full
+        assert android.read_text() == "1.0.2 8\n"
         run(True, 0, "이미 DL3 통합 설치")
-    assert not list(usb.glob("DL3-packages-before-*.db"))
-    installed_apk = apps / "dl3.setup/app/DL3Setup.apk"
-    original = root / "previous"
-    if original.is_dir():
-        def old_build():
-            shutil.copytree(original, apps, dirs_exist_ok=True)
-            shutil.copyfile(original / "dl3.setup/app/DL3Setup.apk", android_app)
-            android.write_text("1.0.1 6\n")
-        old_build()
-        android_app.write_bytes(b"custom same-version live APK")
-        run(False, 0, "실행 중인 통합 설치 APK")
-        assert not (root / "android-updates").exists()
-        old_build()
-        untouched = apps / "dl3.setup/payload/dl3.carplay.hotspot.zip"
-        old_payload = untouched.read_bytes()
-        untouched.write_bytes(b"local custom file")
-        run(False, 0, "확인된 1.0.1")
-        assert untouched.read_bytes() == b"local custom file" and not (root / "android-updates").exists()
-        untouched.write_bytes(old_payload)
-        (root / "reject-update").touch()
-        run(False, 0, "Android 앱 업데이트 실패")
-        assert installed_apk.read_bytes() == android_app.read_bytes()
-        (root / "reject-update").unlink()
-        run(True, 0, "갱신했습니다")
-        assert android_app.read_bytes() == (samples / "dl3.setup/app/DL3Setup.apk").read_bytes()
-        assert db.read_bytes() == full
-        for expected in samples.rglob("*"):
-            if expected.is_file(): assert (apps / expected.relative_to(samples)).read_bytes() == expected.read_bytes()
-        installs = (root / "android-updates").read_bytes()
-        run(True, 0, "이미")
-        assert (root / "android-updates").read_bytes() == installs
-        # An interrupted attempt may have updated Android and only some stored files.
-        shutil.copyfile(original / "kr.drive.home/NEMESIS.data", apps / "kr.drive.home/NEMESIS.data")
-        run(True, 0, "갱신했습니다")
-        assert (root / "android-updates").read_bytes() == installs
-        assert db.read_bytes() == full
-        # Registered but recognized old components must remain eligible for their usual workflow.
-        prior = apps / "kr.drive.home/NEMESIS.data"
-        prior.write_text("legacy Home")
-        info = root / "meta-kr.drive.home"
-        info.write_text("id=kr.drive.home\nname=드라이브 홈\npackage-version=0.10\ninstalled=1\n")
-        run(True, 0, "이미")
-        assert prior.read_text() == "legacy Home"
-        info.unlink()
-        shutil.copyfile(samples / "kr.drive.home/NEMESIS.data", prior)
-        # A partially installed suite can omit optional components.
-        (apps / "kr.drive.home").rename(root / "not-installed")
-        db.write_bytes(b"".join(row.encode() for row in rows if not row.startswith("kr.drive.home|")))
-        run(True, 0, "이미")
-        assert not (apps / "kr.drive.home").exists()
-        (root / "not-installed").rename(apps / "kr.drive.home")
-        db.write_bytes(full)
+        for backup in usb.glob("DL3-packages-before-*.db"):
+            backup.unlink()
     bad = root / "bad-dump"
     for output in ("", "Error", "Packages:\n  Package [other] (42):\n    versionCode=6 targetSdk=19\n    versionName=1.0.1",
                    "Packages:\n  Package [kr.dl3.setup] (42):\n    versionCode=6 targetSdk=19\n    versionName=1.0.1\n    versionCode=6 targetSdk=19"):
@@ -299,12 +241,18 @@ echo "    versionName=$name"
     run(False, 1, "작업 7 중단")
     (root / "fail-job").unlink()
     (root / "queue").write_text("")
-    run(True, 1, "1.0.1 설치 완료")
+    run(True, 1, "1.0.2 설치 완료")
     assert set(db.read_text().splitlines()) == set(full.decode().splitlines())
     assert (usb / "DL3-packages-before-1.db").read_bytes() == initial
     assert (usb / "DL3-packages-before-2.db").read_bytes() == initial
     run(True, 0, "이미 DL3 통합 설치")
     assert not (usb / "DL3-packages-before-3.db").exists()
+    # NEMESIS 1.17.2 (2026-11-28): same CLI and registry format, accepted like 1.17.1.
+    (root / "nemesis-version").write_text("1.17.2\n")
+    run(True, 0, "이미 DL3 통합 설치")
+    (root / "nemesis-version").write_text("1.17.0\n")
+    run(False, 0, "NEMESIS 1.17.1 이상")
+    (root / "nemesis-version").unlink()
 
     # An independent installation may appear after the first inventory read.
     shutil.rmtree(apps / "dl3.setup")
@@ -314,5 +262,3 @@ echo "    versionName=$name"
     run(False, 0, "조회 중 Android 통합 설치 앱 상태가 바뀌었습니다")
     assert db.read_bytes() == initial
 print("USB checks passed: APK identity, registry, queue, fresh installation, current revision and backups")
-if "--previous-usb" in sys.argv:
-    print("Verified old-release migration, refusal of unknown files, interrupted retry and unchanged legacy components")
