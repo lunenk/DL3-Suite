@@ -90,6 +90,8 @@ public final class PlanCheck {
         eq("cmp equal pad", 0, Plan.cmp("1.2", "1.2.0"));
         eq("cmp rc8 < rc10", -1, Plan.cmp("1.0.99.8", "1.0.99.10"));
         eq("cmp 1.17 < 1.17.1", -1, Plan.cmp("1.17", "1.17.1"));
+        eq("NEMESIS 1.17.2 meets the minimum", 1, Plan.cmp("1.17.2", Plan.NEMESIS_MIN));
+        eq("NEMESIS 1.17.2 unit can start", Plan.A_START, Plan.first(unit("1.17.2", "hmgapi", "1.0.99.10")).current.action);
         eq("cmp test > beta", 1, Plan.cmp("2.0.0", "1.98.3"));
 
         String self = "dl3.setup|DL3 통합 설치|0|application\n";

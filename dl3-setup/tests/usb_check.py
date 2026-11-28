@@ -48,7 +48,7 @@ with TemporaryDirectory() as temp:
 cd "$DL3_TEST_ROOT" || exit 1
 echo "$*" >> calls
 case "$1:$2" in
-    version:) echo 1.17.1 ;;
+    version:) cat nemesis-version 2>/dev/null || echo 1.17.1 ;;
     pkg-info:*)
         case "$2" in
             dl3.setup) v=$(cat version) || exit 1 ;;
@@ -247,6 +247,12 @@ echo "    versionName=$name"
     assert (usb / "DL3-packages-before-2.db").read_bytes() == initial
     run(True, 0, "이미 DL3 통합 설치")
     assert not (usb / "DL3-packages-before-3.db").exists()
+    # NEMESIS 1.17.2 (2026-11-28): same CLI and registry format, accepted like 1.17.1.
+    (root / "nemesis-version").write_text("1.17.2\n")
+    run(True, 0, "이미 DL3 통합 설치")
+    (root / "nemesis-version").write_text("1.17.0\n")
+    run(False, 0, "NEMESIS 1.17.1 이상")
+    (root / "nemesis-version").unlink()
 
     # An independent installation may appear after the first inventory read.
     shutil.rmtree(apps / "dl3.setup")
