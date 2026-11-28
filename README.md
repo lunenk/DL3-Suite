@@ -14,6 +14,8 @@ USB 하나로 설치하며, 차량 화면의 ‘DL3 통합 설치’ 앱이 단�
 | DL3 Wireless CarPlay | 1.0.1 | 무선 CarPlay와 계기판·HUD의 길 안내(TBT) |
 | 드라이브 홈 | 1.0.2 | 시계·날씨·재생 중인 곡·핫스팟 상태를 보여 주는 홈 화면 ([사용법](https://github.com/lunenk/DL3-DriveHome)) |
 
+**드라이브 홈만 필요하면** 이 통합 설치 대신 [DL3-DriveHome 페이지](https://github.com/lunenk/DL3-DriveHome)에서 드라이브 홈 단독 설치 파일을 받으세요. 단독판은 K5 DL3가 아닌 Gen5W 차량에도 설치됩니다.
+
 ## 설치 전에 확인할 것
 
 1. **HMG-API 1.1.0-rc10과 NEMESIS 1.17.1이 먼저 설치되어 있어야 합니다.** 통합 설치는 이 두 가지를 설치하지 않습니다. 버전은 NEMESIS 매니저의 My Packages에서 볼 수 있습니다. 버전이 낮으면 통합 설치 앱이 설치를 시작하지 않고, 무엇을 올려야 하는지 화면에 알려 줍니다.
