@@ -1,0 +1,27 @@
+name: GitHub release
+# Claude (Anthropic), 2026-11-28. Publishes a committed release folder as a GitHub release.
+# Run it by hand (Actions → GitHub release → Run workflow). It only uploads files already in the repo;
+# nothing is rebuilt or re-signed here.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "버전 (예: 1.0.1). releases/dl3-suite-<버전>/ 폴더를 올립니다"
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          dir="releases/dl3-suite-$VERSION"
+          (cd "$dir" && sha256sum -c SHA256SUMS)
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "DL3 통합 설치 $VERSION" \
+            --notes-file "$dir/RELEASE-NOTES.md" "$dir"/*.zip "$dir/SHA256SUMS"
