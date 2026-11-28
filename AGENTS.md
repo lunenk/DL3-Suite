@@ -4,7 +4,7 @@
 - **서명키:** 비공개 저장소 lunenk/DL3-signing-keys에 있습니다. 키를 새로 만들지 않습니다.
   - 설치 앱 `kr.dl3.setup`: `android/dl3-setup-debug.keystore`, 인증서 SHA-256 `44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f`
   - 드라이브 홈: `android/drive-home-debug.keystore`, `8770f943039626ccd3fa8327ef5a367b52ef6a1d63cbae3ff7f7630c50e1041d`
-  - CarPlay 1.0.1 모드 서명 키(SPKI SHA-256 `7d47c8fb…`)는 아직 키 저장소에 없습니다. Codex 환경에 있으면 추가하세요.
+  - CarPlay 1.0.1 모드: `hmgapi-mod/carplay-1.0.1.key.pem`, SPKI SHA-256 `ab81ed4a…` (2026-11-28 사용자 요청으로 새 키로 다시 서명. 예전 키 `7d47c8fb…`는 쓰지 않음). 다시 만들 때는 비공개 저장소의 `dl3-rc10/build_components.py --key`.
   - 로컬 빌드: `DEBUG_KEYSTORE=~/dl3-signing-keys/android/dl3-setup-debug.keystore bash dl3-setup/android/build.sh`
   - CI: Actions secret `DL3_SETUP_KEYSTORE_B64`(keystore의 base64)로 서명합니다.
   - 키를 이 공개 저장소, 로그, 이슈, PR에 절대 올리지 않습니다.
