@@ -233,7 +233,7 @@ public final class PlanCheck {
         f.hotspotName = "another package";
         protectedPackage("unknown AP using a previous version", f);
         f.pkgs.remove(Plan.HOTSPOT);
-        f.pkgs.put(Plan.HOME, "1.0.3");
+        f.pkgs.put(Plan.HOME, "1.0.5");
         protectedPackage("future home takes priority over fresh AP", f);
         f.pkgs.put(Plan.HOME, Plan.HOME_VER);
         f.homeName = "another package";
@@ -292,17 +292,23 @@ public final class PlanCheck {
 
         // updates are named on the row, the button and the first screen
         f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "0.9.1");
-        eq("home update row", "드라이브 홈 1.0.2 업데이트", cur(f).title);
+        eq("home update row", "드라이브 홈 1.0.4 업데이트", cur(f).title);
         eq("home update button", "드라이브 홈 업데이트", cur(f).button);
         eq("home update function and caution", true, cur(f).guide.contains("현재 재생 중인 곡") && cur(f).guide.contains("설정이 초기화될 수 있습니다"));
-        eq("home update says from what", true, cur(f).guide.contains("현재 버전 0.9.1에서 1.0.2 버전으로"));
-        eq("first screen lists it", true, Plan.first(f).current.guide.contains("업데이트할 항목\n   드라이브 홈 0.9.1 → 1.0.2"));
+        eq("home update says from what", true, cur(f).guide.contains("현재 버전 0.9.1에서 1.0.4 버전으로"));
+        eq("first screen lists it", true, Plan.first(f).current.guide.contains("업데이트할 항목\n   드라이브 홈 0.9.1 → 1.0.4"));
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
         f.hotspotName = Plan.OLD_HOTSPOT;
-        eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\n드라이브 홈 0.9.1 → 1.0.2", Plan.updates(f));
+        eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\n드라이브 홈 0.9.1 → 1.0.4", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "1.0.1");
-        eq("home 1.0.1 updates to 1.0.2", "드라이브 홈 1.0.1 → 1.0.2", Plan.updates(f));
-        eq("home 1.0.1 update row", "드라이브 홈 1.0.2 업데이트", cur(f).title);
+        eq("home 1.0.1 updates to 1.0.4", "드라이브 홈 1.0.1 → 1.0.4", Plan.updates(f));
+        eq("home 1.0.1 update row", "드라이브 홈 1.0.4 업데이트", cur(f).title);
+        // 1.0.2 and the standalone 1.0.3 (os widened, same app) are updated to 1.0.4, not reported as unsupported.
+        for (String v : new String[]{"1.0.2", "1.0.3"}) {
+            f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, v);
+            eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.0.4", Plan.updates(f));
+            eq("home " + v + " update row", "드라이브 홈 1.0.4 업데이트", cur(f).title);
+        }
         eq("fresh unit: nothing to update", null, Plan.updates(unit("1.17.1", "hmgapi", "1.0.99.10")));
 
         // the first screen: requirements and a start button, nothing marked, nothing run
@@ -313,7 +319,7 @@ public final class PlanCheck {
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.0.1", st.steps.get(0).title);
         eq("CarPlay label", "DL3 Wireless CarPlay 1.0.1", st.steps.get(1).title);
-        eq("Drive Home label", "드라이브 홈 1.0.2", st.steps.get(2).title);
+        eq("Drive Home label", "드라이브 홈 1.0.4", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));
         eq("first: says what the unit has", true, st.current.guide.contains("HMG-API 1.1.0-rc.10 / NEMESIS 1.17.1"));

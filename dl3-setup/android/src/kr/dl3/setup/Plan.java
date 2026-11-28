@@ -18,7 +18,7 @@ final class Plan {
     static final String NEMESIS_MIN = "1.17.1";
     static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
     static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.1", CARPLAY_NAME = "DL3 Wireless CarPlay", CARPLAY_MOD = "k5-dl3-usb-carplay";
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.2", HOME_NAME = "드라이브 홈";
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.4", HOME_NAME = "드라이브 홈";
 
     static final String OLD_HOTSPOT = "DL3 USB Wi-Fi Hotspot";
     static final String OLD_CARPLAY = "DL3 NEMESIS Wireless CarPlay + TBT";
@@ -185,7 +185,7 @@ final class Plan {
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3").contains(f.pkgs.get(HOME));
     }
 
     private static Step unsupported(String title, String installedVersion) {

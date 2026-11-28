@@ -128,7 +128,7 @@ ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\
 ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.1|\n'
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
 cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay|0|application|1.0.1|dl3.carplay.hotspot@>=1.0.1,hmgapi@>=1.0.99.10\n'
-home='kr.drive.home|드라이브 홈|0|application|1.0.2|\n'
+home='kr.drive.home|드라이브 홈|0|application|1.0.4|\n'
 for size in 1280x456 800x480; do
     adb shell wm size $size
     adb shell wm density 160

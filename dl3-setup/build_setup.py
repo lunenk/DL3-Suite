@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 1.0.1 USB from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 1.0.2 USB from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -12,20 +12,20 @@ import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
-from refresh_assets import refresh_entries
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 28, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.1"
+SETUP_VERSION = "1.0.2"
+COMPONENT_VERSION = "1.0.1"  # DL3 Wireless LAN AP and CarPlay stay 1.0.1 in setup 1.0.2
 COMPONENTS = REPO / "releases/dl3-components-1.0.1"
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
 MOD_SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce229"
-HOME = REPO / "releases/drive-home-1.0.2/DL3-DriveHome-1.0.2-NEMESIS.zip"
-HOME_SHA = "e179626234cd672d13e31ce216669c80d8cbfa25fb3aa6925c5dd3803f438936"
+HOME = REPO / "releases/drive-home-1.0.4/DL3-DriveHome-1.0.4-NEMESIS.zip"
+HOME_SHA = "d99b7e9c4cbeaa6e70f88f7c5dcd63a9834a7a3531dd5e839bd6255aa5b6b72e"
 
 
 VERIFIED_MODELS = (
@@ -129,7 +129,7 @@ def check_signed_mod(carplay):
         manifest_bytes = mod.read("META-HMGAPI/manifest.json")
         manifest = json.loads(manifest_bytes)
         signature = base64.b64decode(mod.read("META-HMGAPI/signature").strip(), validate=True)
-        if (manifest.get("id"), manifest.get("version")) != (MOD_ID, SETUP_VERSION):
+        if (manifest.get("id"), manifest.get("version")) != (MOD_ID, COMPONENT_VERSION):
             sys.exit("Wrong signed CarPlay id or version")
         # The wrapper checksum pins the release. Verify that the signature and every
         # member carried into the USB also agree with the embedded HMG-API manifest.
@@ -141,7 +141,7 @@ def check_signed_mod(carplay):
             sys.exit("CarPlay mod contents differ from signed manifest")
         descriptor = json.loads(mod.read("mod.json"))
         if (descriptor.get("id"), descriptor.get("name"), descriptor.get("version")) != (
-                MOD_ID, "DL3 Wireless CarPlay", SETUP_VERSION):
+                MOD_ID, "DL3 Wireless CarPlay", COMPONENT_VERSION):
             sys.exit("Wrong CarPlay descriptor id, name or version")
     with tempfile.TemporaryDirectory() as directory:
         key = Path(directory) / "public.der"
@@ -209,8 +209,8 @@ def main():
     hotspot, carplay = read_components()
     home = integrated_home()
     want = plan_constants()
-    for raw, package_id, name, version in ((hotspot, HOTSPOT, "DL3 Wireless LAN AP", SETUP_VERSION),
-                                           (carplay, CARPLAY, "DL3 Wireless CarPlay", SETUP_VERSION),
+    for raw, package_id, name, version in ((hotspot, HOTSPOT, "DL3 Wireless LAN AP", COMPONENT_VERSION),
+                                           (carplay, CARPLAY, "DL3 Wireless CarPlay", COMPONENT_VERSION),
                                            (home, "kr.drive.home", "드라이브 홈", want["home"])):
         fields = meta(raw)
         if (fields.get("id"), fields.get("name"), fields.get("package-version")) != (
@@ -219,10 +219,10 @@ def main():
     for key, package in (("hotspot", hotspot), ("carplay", carplay)):
         dependencies = set(meta(package).get("depends", "").split(","))
         conflicts = sorted(item[1:].partition("@")[0] for item in dependencies if item.startswith("!"))
-        if (SETUP_VERSION, conflicts) != want[key]:
+        if (COMPONENT_VERSION, conflicts) != want[key]:
             sys.exit(f"Plan.java {key} version or conflicts differ from the package")
         if key == "carplay":
-            required = {f"hmgapi@>={want['hmgapi']}", f"{HOTSPOT}@>={SETUP_VERSION}"}
+            required = {f"hmgapi@>={want['hmgapi']}", f"{HOTSPOT}@>={COMPONENT_VERSION}"}
             if not required.issubset(dependencies):
                 sys.exit("Missing HMG-API or LAN AP dependency in the CarPlay package")
     check_signed_mod(carplay)
@@ -238,7 +238,7 @@ path=start-setup.sh
     out = pack([("NEMESIS.data", usb.encode()), ("start-setup.sh", bootstrap.encode()),
                 ("scripts/registry.sh", (HERE / "package/scripts/registry.sh").read_bytes()),
                 ("scripts/pre.sh", (HERE / "package/scripts/pre.sh").read_bytes()),
-                ("README.txt", readme), ("packages/dl3.setup.zip", setup)] + refresh_entries(setup, payload))
+                ("README.txt", readme), ("packages/dl3.setup.zip", setup)])
     Path(a.output).write_bytes(out)
     for name, b in payload + [("dl3.setup.zip", setup), (Path(a.output).name, out)]:
         print(f"{sha(b)}  {name}")
