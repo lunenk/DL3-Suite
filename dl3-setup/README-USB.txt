@@ -1,4 +1,4 @@
-DL3 통합 설치 beta2 (Stock AP · CarPlay + AA beta2, 시험판, 패키지 버전 1.0.99.2)
+DL3 통합 설치 beta3 (Stock AP · CarPlay + AA beta3, 시험판, 패키지 버전 1.0.99.3)
 
 설치 전 주의사항
 
@@ -7,7 +7,7 @@ DL3 통합 설치 beta2 (Stock AP · CarPlay + AA beta2, 시험판, 패키지 �
 
 설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.
 
-이 USB에는 DL3 Stock AP 1.1.0-beta.2(내장 Wi-Fi용), DL3 Wireless LAN AP 1.0.1(무선 랜카드용), DL3 Wireless CarPlay + AA 1.1.0-beta.2(두 방식 공통), 드라이브 홈 1.1.0-beta.2가 들어 있습니다. 대상은 국내형 K5 DL3, DL322, DL3HEV, DL3HEV22의 260902 펌웨어입니다. NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨)과 HMG-API 1.1.0 이상이 필요합니다(1.1.0과 코드가 같은 1.1.0-rc.10도 사용할 수 있습니다). 설치는 주차 상태에서 진행하세요.
+이 USB에는 DL3 Stock AP 1.1.0-beta.2(내장 Wi-Fi용), DL3 Wireless LAN AP 1.0.1(무선 랜카드용), DL3 Wireless CarPlay + AA 1.1.0-beta.3(두 방식 공통), 드라이브 홈 1.1.0-beta.2가 들어 있습니다. 대상은 국내형 K5 DL3, DL322, DL3HEV, DL3HEV22의 260902 펌웨어입니다. NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨)과 HMG-API 1.1.0 이상이 필요합니다(1.1.0과 코드가 같은 1.1.0-rc.10도 사용할 수 있습니다). 설치는 주차 상태에서 진행하세요.
 
 내장 Wi-Fi와 무선 랜카드
 새로 설치할 때 통합 설치 앱이 처음 화면에서 설치 방법을 묻습니다. 무선 랜카드용 LAN AP와 내장 Wi-Fi용 Stock AP는 함께 설치되지 않습니다. DL3 Wireless CarPlay + AA는 두 방식에 같은 패키지를 씁니다.
@@ -16,7 +16,7 @@ DL3 통합 설치 beta2 (Stock AP · CarPlay + AA beta2, 시험판, 패키지 �
 - 내장 Wi-Fi 드라이버가 없는 차량은 ‘AX900mini 있음’만 나옵니다.
 - 이미 무선 랜카드용 패키지(이전 통합 설치나 예전 시험판 핫스팟)가 있는 차량은 묻지 않고 지금처럼 무선 랜카드로 설치합니다.
 - ‘순정 Wi-Fi 모듈 있음’을 골랐는데 내장 Wi-Fi를 켜지 못하면 앱이 원인을 보여 줍니다. AX900mini를 구매한 뒤 ‘무선랜카드로 설치’를 누르면 무선 랜카드 설치로 넘어갑니다. 무선 랜카드용 패키지를 설치하기 전까지는 ‘내장 Wi-Fi로 설치’로 되돌릴 수 있습니다.
-- 내장 Wi-Fi로 아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 연결합니다. 계기판·HUD 회전 안내(TBT), 근거리 표시 등 TBT 설정은 CarPlay에서만 동작합니다.
+- 내장 Wi-Fi로 아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 연결합니다. 순정 내비 방식(tbt_fit)과 항상 근거리 같은 TBT 설정은 CarPlay 전용입니다. Android Auto 계기판 안내는 고속도로 진입·진출 그림만 순정 번호로 바꿨습니다(beta3).
 
 설치 USB 준비
 1. 바깥 ZIP을 FAT32 USB 최상위에 풉니다. NEMESIS.data, start-setup.sh, scripts, packages가 바로 보여야 합니다. packages 안의 ZIP은 그대로 둡니다.
@@ -25,7 +25,7 @@ DL3 통합 설치 beta2 (Stock AP · CarPlay + AA beta2, 시험판, 패키지 �
 4. Installed 목록에 통합 설치 하나만 보이거나 USB가 등록 목록과 패키지 폴더의 불일치를 보고하면 먼저 등록 목록을 복구하세요.
 
 기존 설치기가 있는 차량
-- 통합 설치 1.0.1, 1.0.2, 1.0.3, 1.0.99.1(beta1)이 설치되어 있으면 USB가 등록 목록 사본을 저장한 뒤 통합 설치 앱을 1.0.99.2(순정 AP + AA-beta2)로 업데이트합니다. 결과 파일에 ‘1.0.3 → 1.0.99.2 업데이트’처럼 표시됩니다. DL3 Wireless CarPlay 1.0.1·1.0.2는 같은 서명이라 앱에서 DL3 Wireless CarPlay + AA 1.1.0-beta.2로 업데이트됩니다. CarPlay 기능은 같습니다.
+- 통합 설치 1.0.1, 1.0.2, 1.0.3, 1.0.99.1(beta1), 1.0.99.2(beta2)가 설치되어 있으면 USB가 등록 목록 사본을 저장한 뒤 통합 설치 앱을 1.0.99.3(beta3)으로 업데이트합니다. 결과 파일에 ‘1.0.99.2 → 1.0.99.3 업데이트’처럼 표시됩니다. DL3 Wireless CarPlay 1.0.1·1.0.2와 CarPlay + AA 1.1.0-beta.2는 같은 서명이라 앱에서 DL3 Wireless CarPlay + AA 1.1.0-beta.3으로 업데이트됩니다. CarPlay 기능은 같습니다.
 - beta1의 DL3 Stock AP + AA가 있으면 앱의 첫 단계가 ‘이전 시험판 제거’입니다. 지운 뒤 DL3 Stock AP와 DL3 Wireless CarPlay + AA를 차례로 설치하고, 다시 시작은 마지막에 한 번만 합니다.
 - USB 결과에 ‘자동 교체를 중단했습니다’가 표시되면, 안내된 기존 설치 도구의 이름과 버전을 확인하세요. 등록 상태가 정상일 때 NEMESIS 매니저의 My Packages에서 그 설치 도구 한 항목만 제거하고, 매니저를 닫은 뒤 USB를 다시 꽂습니다. 확인되지 않은 버전이나 등록 불일치가 표시되면 설치를 중단하세요.
 - DL3 Wireless CarPlay(1.0.1 이후)는 새 서명 키를 사용합니다. 이전 CarPlay 모드가 있으면 통합 설치 앱이 표시한 패키지 이름을 확인하고 해당하는 이전 CarPlay만 My Packages에서 제거하세요. 이전 CarPlay 제거와 재시작을 마친 뒤 통합 설치를 다시 엽니다. HMG-API나 NEMESIS를 제거하면 안 됩니다.

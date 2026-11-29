@@ -42,6 +42,12 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 첫 화면: 새 설치는 ‘순정 Wi-Fi 모듈 있음’/‘AX900mini 있음’(`wifi_path` `stock`/`dongle`), 위에 `Module Version`(SDIO vendor:device, 없으면 NONE).
 - beta1 차량: `Setup.read()`가 `wifi_path=stock`을 저장하고, 첫 단계로 `hmgapi.dl3-stock-ap-aa`를 지운 뒤 나눠 설치합니다(다시 시작은 마지막 한 번).
 
+## beta3: Android Auto TBT (Claude, 2026-11-30)
+
+- `hmgapi.k5-dl3-usb-carplay` 1.1.0-beta.3(NEMESIS 1.0.99.3): Android Auto 길안내의 고속도로 진입·진출을 순정 번호(160~165)로 보내고, tbt_standard의 갈림 근거리를 순정 13·22.5°로 보냅니다(jmk-autoplay-hud 0.1.34 `Turns.aaFar`·`aaNear`, AGPL-3.0 규칙 이식). tbt_fit·항상 근거리는 설정 이름에 [카플레이 전용]을 붙였습니다. 소스는 lunenk/DL3HEV-Nemesis-CarPlay-TBT `claude/project-thread-ubsy45`, hooks.jar는 그 브랜치 CI 빌드입니다.
+- 부품: `releases/dl3-components-1.1.0-beta.3/`(`tools/carplay_beta3_component.py`가 beta2 부품에서 hooks.jar·문구·버전만 바꿔 다시 서명). Stock AP는 beta2 그대로.
+- 설치 앱 1.0.99.3(코드 13): beta2 CarPlay + AA(1.0.99.2)가 있으면 업데이트 단계를 넣습니다(`Plan.beta2Carplay`). Stock AP·드라이브 홈은 beta2 버전 그대로입니다.
+
 ## 빌드와 검사
 
 ```sh
