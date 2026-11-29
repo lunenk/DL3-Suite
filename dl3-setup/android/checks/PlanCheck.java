@@ -91,7 +91,7 @@ public final class PlanCheck {
         eq("cmp rc8 < rc10", -1, Plan.cmp("1.0.99.8", "1.0.99.10"));
         eq("cmp 1.17 < 1.17.1", -1, Plan.cmp("1.17", "1.17.1"));
         eq("NEMESIS 1.17.2 meets the minimum", 1, Plan.cmp("1.17.2", Plan.NEMESIS_MIN));
-        eq("NEMESIS 1.17.2 unit can start", Plan.A_START, Plan.first(unit("1.17.2", "hmgapi", "1.0.99.10")).current.action);
+        eq("NEMESIS 1.17.2 unit can start", Plan.A_START, Plan.first(unit("1.17.2", "hmgapi", "1.1.0")).current.action);
         eq("cmp test > beta", 1, Plan.cmp("2.0.0", "1.98.3"));
 
         String self = "dl3.setup|DL3 통합 설치|0|application\n";
@@ -110,7 +110,7 @@ public final class PlanCheck {
         eq("wrong metadata", null, Plan.installedVersion(meta, "kr.drive.home", 0, info));
         eq("version unreadable", null, Plan.installedVersion(meta, "hmgapi", 0, info.replace("1.0.99.10", "?")));
         eq("info command failed", null, Plan.installedVersion(meta, "hmgapi", 1, info));
-        String descriptor = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=1.0.1\nname="
+        String descriptor = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=1.0.2\nname="
                 + Plan.CARPLAY_NAME + "\ndepends=" + meta.carplayDepends + "\n";
         meta.carplayName = meta.carplayDepends = null;
         eq("current descriptor version", Plan.CARPLAY_VER, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor));
@@ -122,7 +122,7 @@ public final class PlanCheck {
         unknown.pkgs = null;
         checkUnconfirmed("unreadable or inconsistent registry", unknown);
         checkUnconfirmed("missing HMG-API entry", unit("1.17.1", Plan.SELF, "1.0.4"));
-        checkUnconfirmed("unreadable NEMESIS version", unit("", Plan.HMGAPI, "1.0.99.10"));
+        checkUnconfirmed("unreadable NEMESIS version", unit("", Plan.HMGAPI, "1.1.0"));
         Plan.Facts q = unit("1.17.1");
         Plan.readQueue(q, 0, "12 running install dl3.carplay.hotspot rc=0 unclean=0\n");
         eq("queue busy", true, q.queueBusy);
@@ -145,11 +145,18 @@ public final class PlanCheck {
         eq("rc8: first screen has no start", Plan.A_MANAGER, Plan.first(f).current.action);
         eq("rc8: no row marked", 0, count(Plan.screen(f)));
         f.pkgs.put("hmgapi", "1.0.99.10");
-        eq("rc10, old NEMESIS: still blocked", Plan.Kind.BLOCKED, cur(f).kind);
+        f.nemesis = "1.17.1";
+        eq("rc10 (same code as 1.1.0, a pre-release): blocked", Plan.Kind.BLOCKED, cur(f).kind);
+        eq("rc10: asks for HMG-API 1.1.0", true, cur(f).guide.contains("HMG-API 1.1.0 이상을 설치"));
+        eq("rc10: shown as rc10", true, cur(f).guide.contains("HMG-API 1.1.0-rc.10 / NEMESIS 1.17.1"));
+        eq("rc10: first screen has no start", Plan.A_MANAGER, Plan.first(f).current.action);
+        f.nemesis = "1.16.9";
+        f.pkgs.put("hmgapi", "1.1.0");
+        eq("1.1.0, old NEMESIS: still blocked", Plan.Kind.BLOCKED, cur(f).kind);
         eq("only NEMESIS asked", false, cur(f).guide.contains("덮어 설치"));
         eq("NEMESIS asked", true, cur(f).guide.contains("Check for updates"));
 
-        // NEMESIS 1.17.1 and rc10: one press per package, in order
+        // NEMESIS 1.17.1 and HMG-API 1.1.0: one press per package, in order
         f.nemesis = "1.17.1";
         eq("1: hotspot", Plan.HOTSPOT, cur(f).pkg);
         eq("1: install", Plan.A_INSTALL, cur(f).action);
@@ -214,7 +221,7 @@ public final class PlanCheck {
         eq("install new CP on stable AP", Plan.CARPLAY, cur(f).pkg);
 
         // 1.0.1 already existed in an rc8 package with the same ID.
-        f.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
+        f.pkgs.put(Plan.CARPLAY, "1.0.1");
         f.carplayName = Plan.RC8_CARPLAY;
         f.carplayDepends = "k5dl3.usbap.sync,usbwifi.hotspot";
         eq("historical 1.0.1 needs manual removal", Plan.A_MANAGER, cur(f).action);
@@ -257,19 +264,19 @@ public final class PlanCheck {
         eq("settings unreadable: the app still tries", Plan.A_NETWORK, cur(f).action);
 
         // a failed queue job comes before everything else
-        f = unit("1.17.1", "hmgapi", "1.0.99.10");
+        f = unit("1.17.1", "hmgapi", "1.1.0");
         f.queueFailed = "3 dl3.carplay.hotspot";
         f.rebootFor = Plan.A_INSTALL;
         eq("failure first", Plan.A_RETRY, cur(f).action);
 
         // which rows the right side is about
         Plan.Screen sc = Plan.screen(unit("1.17.1", Plan.HMGAPI, Plan.HMGAPI_VER, Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "2.1.0"));
-        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay 1.0.1", marked(sc));
-        sc = Plan.screen(unit("1.17.1", "hmgapi", "1.0.99.10"));
+        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay 1.0.2", marked(sc));
+        sc = Plan.screen(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("install marks one package", 1, count(sc));
 
         // removal: CarPlay, hotspot, Drive Home, firewall, one press each; HMG-API and NEMESIS stay
-        f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, Plan.HOME_VER);
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, Plan.HOME_VER);
         f.allowNetwork = Boolean.TRUE;
         eq("first screen offers 제거", Plan.A_REMOVE, Plan.first(f).altAction);
         eq("remove 1: CarPlay before the hotspot", Plan.CARPLAY, Plan.removal(f).current.pkg);
@@ -293,7 +300,7 @@ public final class PlanCheck {
         eq("rc name", "1.1.0-rc.8", Plan.hmgapiName("1.0.99.8"));
 
         // updates are named on the row, the button and the first screen
-        f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "0.9.1");
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "0.9.1");
         eq("home update row", "드라이브 홈 1.0.4 업데이트", cur(f).title);
         eq("home update button", "드라이브 홈 업데이트", cur(f).button);
         eq("home update function and caution", true, cur(f).guide.contains("현재 재생 중인 곡") && cur(f).guide.contains("설정이 초기화될 수 있습니다"));
@@ -302,29 +309,43 @@ public final class PlanCheck {
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
         f.hotspotName = Plan.OLD_HOTSPOT;
         eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\n드라이브 홈 0.9.1 → 1.0.4", Plan.updates(f));
-        f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "1.0.1");
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "1.0.1");
         eq("home 1.0.1 updates to 1.0.4", "드라이브 홈 1.0.1 → 1.0.4", Plan.updates(f));
         eq("home 1.0.1 update row", "드라이브 홈 1.0.4 업데이트", cur(f).title);
         // 1.0.2 and the standalone 1.0.3 (os widened, same app) are updated to 1.0.4, not reported as unsupported.
         for (String v : new String[]{"1.0.2", "1.0.3"}) {
-            f = unit("1.17.1", "hmgapi", "1.0.99.10", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, v);
+            f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, v);
             eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.0.4", Plan.updates(f));
             eq("home " + v + " update row", "드라이브 홈 1.0.4 업데이트", cur(f).title);
         }
-        eq("fresh unit: nothing to update", null, Plan.updates(unit("1.17.1", "hmgapi", "1.0.99.10")));
+        // CarPlay 1.0.1 (hmgapi@>=1.0.99.10, the same signer) is updated in place to 1.0.2 for HMG-API 1.1.0.
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
+        f.carplayDepends = Plan.HOTSPOT + "@>=1.0.1,hmgapi@>=1.0.99.10,!wireless.projection";
+        eq("CarPlay 1.0.1 update row", "DL3 Wireless CarPlay 1.0.2 업데이트", cur(f).title);
+        eq("CarPlay 1.0.1 update button", "DL3 Wireless CarPlay 업데이트", cur(f).button);
+        eq("CarPlay 1.0.1 update says from what", true, cur(f).guide.contains("현재 버전 1.0.1에서 1.0.2 버전으로"));
+        eq("CarPlay 1.0.1 listed", "DL3 Wireless CarPlay 1.0.1 → 1.0.2", Plan.updates(f));
+        f.pkgs.put(Plan.HOME, "1.0.2");
+        f.hotspotName = Plan.OLD_HOTSPOT;
+        f.pkgs.put(Plan.HOTSPOT, "1.5.16");
+        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → 1.0.2\n드라이브 홈 1.0.2 → 1.0.4", Plan.updates(f));
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
+        f.carplayName = Plan.OLD_CARPLAY;
+        eq("1.0.1 under another name: not updated", null, Plan.updates(f));
+        eq("fresh unit: nothing to update", null, Plan.updates(unit("1.17.1", "hmgapi", "1.1.0")));
 
         // the first screen: requirements and a start button, nothing marked, nothing run
         Plan.Screen st = Plan.first(unit("1.17.1", "hmgapi", "1.0.99.8"));
         eq("first: rc8 has no start", Plan.Kind.BLOCKED, st.current.kind);
         notice("prerequisites", st.current);
-        st = Plan.first(unit("1.17.1", "hmgapi", "1.0.99.10"));
+        st = Plan.first(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.0.1", st.steps.get(0).title);
-        eq("CarPlay label", "DL3 Wireless CarPlay 1.0.1", st.steps.get(1).title);
+        eq("CarPlay label", "DL3 Wireless CarPlay 1.0.2", st.steps.get(1).title);
         eq("Drive Home label", "드라이브 홈 1.0.4", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));
-        eq("first: says what the unit has", true, st.current.guide.contains("HMG-API 1.1.0-rc.10 / NEMESIS 1.17.1"));
+        eq("first: says what the unit has", true, st.current.guide.contains("HMG-API 1.1.0 / NEMESIS 1.17.1"));
         eq("first: no row marked", 0, count(st));
         eq("first: installation USB can be removed", true, st.current.guide.contains("설치 USB를 빼 주세요"));
         eq("first screen: unplug the dongle", true, st.current.guide.contains("AX900mini가 꽂혀 있으면 뽑아 주세요."));
