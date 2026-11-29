@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -34,6 +35,11 @@ import java.util.concurrent.Executors;
 public class Setup extends Activity {
     private static final String SETTINGS = "/data/hmgapi/settings/hmgapi.json";
     private static final String HMGAPID = "/system/bin/hmgapid";
+    // the built-in Wi-Fi as HMG-API's SystemCheck reads it (Stock AP + AA beta1, Claude, 2026-11-29)
+    private static final String SDIO = "/sys/bus/sdio/devices", CHIP_SEEN = "/data/hmgapi/public/wifi-chip";
+    private static final String[] DRIVER = {"/system/wifi/bcmdhd.ko", "/system/wifi/fw_bcmdhd.bin",
+            "/system/etc/permissions/com.hkmc.software.wifi.module.xml"};
+    private static final String HOTSPOT_FEATURE = "/system/etc/permissions/com.hkmc.software.wifihotspot.xml";
 
     private final Handler main = new Handler();
     private final ExecutorService work = Executors.newSingleThreadExecutor();
@@ -265,7 +271,13 @@ public class Setup extends Activity {
             f.queueUnknown = false;
         }
         f.pkgs = Nemesis.installedPackages(f);
-        f.allowNetwork = allowNetwork(readSettings());
+        String settings = readSettings();
+        f.allowNetwork = allowNetwork(settings, Plan.CARPLAY_MOD);
+        f.allowStock = allowNetwork(settings, Plan.STOCK_MOD);
+        f.wifi = builtInWifi();
+        f.wifiOn = new File(HOTSPOT_FEATURE).exists();
+        f.uptime = SystemClock.elapsedRealtime() / 1000L;
+        f.wifiPath = prefs.getString("wifi_path", null);
         String why = prefs.getString("reboot_for", null);
         if (why != null && bootId().equals(prefs.getString("reboot_boot", ""))) f.rebootFor = why;
         return f;
@@ -278,14 +290,22 @@ public class Setup extends Activity {
         return r.out.trim().equals("__NONE__") ? "" : r.out;
     }
 
-    private static Boolean allowNetwork(String text) {
+    /** Plan.WIFI_SEEN when the chip is on SDIO (or HMG-API saw it), WIFI_UNPOWERED when only its driver is there, else null. */
+    private static String builtInWifi() {
+        String[] devices = new File(SDIO).list();
+        if ((devices != null && devices.length > 0) || new File(CHIP_SEEN).exists()) return Plan.WIFI_SEEN;
+        for (String file : DRIVER) if (!new File(file).exists()) return null;
+        return Plan.WIFI_UNPOWERED;
+    }
+
+    private static Boolean allowNetwork(String text, String mod) {
         if (text == null) return null;
         if (text.trim().length() == 0) return Boolean.FALSE;
         try {
             JSONObject o = new JSONObject(text);
             JSONObject ov = o.optJSONObject("overrides");
             JSONArray a = ov == null ? null : ov.optJSONArray("allow_network");
-            if (a != null) for (int i = 0; i < a.length(); i++) if (Plan.CARPLAY_MOD.equals(a.optString(i))) return Boolean.TRUE;
+            if (a != null) for (int i = 0; i < a.length(); i++) if (mod.equals(a.optString(i))) return Boolean.TRUE;
             return Boolean.FALSE;
         } catch (Exception e) {
             return null;
@@ -326,8 +346,18 @@ public class Setup extends Activity {
             refresh(null);
             return;
         }
+        // which Wi-Fi this car uses: only the saved choice changes here, the next screen does the rest
+        if (Plan.A_DONGLE.equals(action) || Plan.A_NOCHIP.equals(action) || Plan.A_STOCK.equals(action)) {
+            SharedPreferences.Editor e = prefs.edit();
+            if (Plan.A_STOCK.equals(action)) e.remove("wifi_path");
+            else e.putString("wifi_path", Plan.A_DONGLE.equals(action) ? Plan.PATH_DONGLE : Plan.PATH_NOCHIP);
+            e.commit();
+            if (mode == null) mode = Plan.A_START;
+            refresh(null);
+            return;
+        }
         if (Plan.A_REMOVE.equals(action)) {
-            String message = Plan.numbered(1, "‘제거 시작’을 눌러 주세요.\n무선 CarPlay, USB 핫스팟, 드라이브 홈과 CarPlay 연결 설정을 제거할 수 있습니다.\nHMG-API와 NEMESIS는 계속 사용할 수 있습니다.");
+            String message = Plan.numbered(1, "‘제거 시작’을 눌러 주세요.\n무선 CarPlay와 Android Auto, USB 핫스팟, 드라이브 홈과 CarPlay 연결 설정을 제거할 수 있습니다.\nHMG-API와 NEMESIS는 계속 사용할 수 있습니다.");
             AlertDialog dialog = new AlertDialog.Builder(this)
                     .setTitle("설치한 기능을 제거할까요?")
                     .setMessage(message)
@@ -414,8 +444,8 @@ public class Setup extends Activity {
             if (r.rc == 0) owesReboot(Plan.A_UNINSTALL);
             return r.out;
         }
-        if (Plan.A_UNNETWORK.equals(action)) return setNetwork(false);
-        if (Plan.A_NETWORK.equals(action)) return setNetwork(true);
+        if (Plan.A_UNNETWORK.equals(action)) return setNetwork(null);
+        if (Plan.A_NETWORK.equals(action)) return setNetwork(Plan.networkMod(f));
         if (Plan.A_RETRY.equals(action) && f.queueFailed != null)
             return Nemesis.run("queue", "delete", f.queueFailed.split(" ")[0]).out;
         if (Plan.A_REBOOT.equals(action)) {
@@ -425,8 +455,9 @@ public class Setup extends Activity {
         return null;
     }
 
-    /** Adds the mod to overrides.allow_network (or takes it out), keeping everything else, then Apply changes. */
-    private String setNetwork(boolean on) {
+    /** Puts this car's mod in overrides.allow_network (null: neither), taking out the other of our two, keeping everything else, then Apply changes. */
+    private String setNetwork(String mod) {
+        boolean on = mod != null;
         String text = readSettings();
         if (text == null) return "HMG-API 설정을 불러올 수 없습니다.\n1. HMG-API 앱에서 설정을 확인해 주세요.";
         try {
@@ -442,8 +473,11 @@ public class Setup extends Activity {
                 ov.put("allow_network", a);
             }
             JSONArray b = new JSONArray();
-            for (int i = 0; i < a.length(); i++) if (!Plan.CARPLAY_MOD.equals(a.optString(i))) b.put(a.get(i));
-            if (on) b.put(Plan.CARPLAY_MOD);
+            for (int i = 0; i < a.length(); i++) {
+                String id = a.optString(i);
+                if (!Plan.CARPLAY_MOD.equals(id) && !Plan.STOCK_MOD.equals(id)) b.put(a.get(i));
+            }
+            if (on) b.put(mod);
             ov.put("allow_network", b);
             File tmp = new File(getFilesDir(), "hmgapi.json");
             FileOutputStream w = new FileOutputStream(tmp);

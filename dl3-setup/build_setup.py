@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 1.0.3 USB from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (Stock AP + AA beta1, 1.0.99.1) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,8 +17,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.3"
+SETUP_VERSION = "1.0.99.1"   # 1.1.0-beta.1: Stock AP + AA beta1 (Claude, 2026-11-29)
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
+# beta1 adds DL3 Stock AP + AA for the built-in Wi-Fi (dl3-setup/tools/stock_ap_component.py)
 HOTSPOT_VERSION = "1.0.1"
 CARPLAY_VERSION = "1.0.2"
 COMPONENTS = REPO / "releases/dl3-components-1.0.2"
@@ -26,8 +27,13 @@ HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
 MOD_SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce229"
-HOME = REPO / "releases/drive-home-1.0.4/DL3-DriveHome-1.0.4-NEMESIS.zip"
-HOME_SHA = "d99b7e9c4cbeaa6e70f88f7c5dcd63a9834a7a3531dd5e839bd6255aa5b6b72e"
+STOCK_COMPONENTS = REPO / "releases/dl3-components-stock-ap-aa-beta1"
+STOCK = "hmgapi.dl3-stock-ap-aa"
+STOCK_MOD = "dl3-stock-ap-aa"
+STOCK_NAME = "DL3 Stock AP + AA"
+STOCK_MOD_VERSION = "1.1.0-beta.1"
+HOME = REPO / "releases/drive-home-1.0.99.1/DL3-DriveHome-1.0.99.1-NEMESIS.zip"
+HOME_SHA = "b1fac9101a836a5555a5d5cd0ce974b454bcbb0e4588f8afe3a1eb1399e21d86"
 
 
 VERIFIED_MODELS = (
@@ -37,8 +43,8 @@ VERIFIED_MODELS = (
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
 HOME_FEATURE = "홈 화면에서 시계와 날씨를 확인하고, 폰 프로젝션의 연결 방식 아래에서 현재 재생 중인 곡명과 가수를 볼 수 있습니다."
 HOME_CAUTION = "업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다."
-SETUP_FEATURE = "DL3 Wireless LAN AP, DL3 Wireless CarPlay, 드라이브 홈의 설치·제거와 상태 확인을 제공합니다."
-SETUP_CAUTION = "설치 전 동글을 빼세요. 모두 설치하고 다시 시작한 뒤 동글을 꽂고 CarPlay 연결을 2분 이상 유지하세요."
+SETUP_FEATURE = "내장 Wi-Fi 차량은 DL3 Stock AP + AA, 그 밖의 차량은 LAN AP와 CarPlay를 드라이브 홈과 함께 설치·제거합니다."
+SETUP_CAUTION = "시험판입니다. 동글로 설치할 때는 설치 전 동글을 빼세요."
 
 
 def sha(b):
@@ -106,7 +112,8 @@ def plan_constants():
     s = lambda name: re.search(rf'\b{name} = "([^"]+)"', src)[1]
     arr = lambda name: sorted(re.findall(r'"([^"]+)"', re.search(rf"{name} = \{{([^}}]*)\}}", src)[1]))
     return {"hmgapi": s("HMGAPI_VER"), "hotspot": (s("HOTSPOT_VER"), arr("HOTSPOT_CONFLICTS")),
-            "carplay": (s("CARPLAY_VER"), arr("CARPLAY_CONFLICTS")), "home": s("HOME_VER")}
+            "carplay": (s("CARPLAY_VER"), arr("CARPLAY_CONFLICTS")), "home": s("HOME_VER"),
+            "stock": (s("STOCK_VER"), arr("STOCK_CONFLICTS"))}
 
 
 def read_components():
@@ -122,16 +129,24 @@ def read_components():
     return [pinned(COMPONENTS / name, files[name], name) for name in names]
 
 
-def check_signed_mod(carplay):
+def read_stock():
+    lines = (STOCK_COMPONENTS / "SHA256SUMS").read_text().splitlines()
+    match = re.fullmatch(r"([0-9a-f]{64})  ([a-z0-9.-]+)", lines[0]) if len(lines) == 1 else None
+    if not match or match[2] != STOCK + ".zip":
+        sys.exit("The Stock AP + AA checksum manifest must list only its package")
+    return pinned(STOCK_COMPONENTS / match[2], match[1], match[2])
+
+
+def check_signed_mod(carplay, mod_id=MOD_ID, version=CARPLAY_VERSION, name="DL3 Wireless CarPlay"):
     with ZipFile(io.BytesIO(carplay)) as wrapper:
-        if wrapper.read("mod/id").decode().strip() != MOD_ID:
+        if wrapper.read("mod/id").decode().strip() != mod_id:
             sys.exit("Wrong CarPlay mod/id")
         nested = wrapper.read("mod/package.zip")
     with ZipFile(io.BytesIO(nested)) as mod:
         manifest_bytes = mod.read("META-HMGAPI/manifest.json")
         manifest = json.loads(manifest_bytes)
         signature = base64.b64decode(mod.read("META-HMGAPI/signature").strip(), validate=True)
-        if (manifest.get("id"), manifest.get("version")) != (MOD_ID, CARPLAY_VERSION):
+        if (manifest.get("id"), manifest.get("version")) != (mod_id, version):
             sys.exit("Wrong signed CarPlay id or version")
         # The wrapper checksum pins the release. Verify that the signature and every
         # member carried into the USB also agree with the embedded HMG-API manifest.
@@ -142,8 +157,7 @@ def check_signed_mod(carplay):
         if manifest.get("files") != {name: sha(mod.read(name)) for name in payload}:
             sys.exit("CarPlay mod contents differ from signed manifest")
         descriptor = json.loads(mod.read("mod.json"))
-        if (descriptor.get("id"), descriptor.get("name"), descriptor.get("version")) != (
-                MOD_ID, "DL3 Wireless CarPlay", CARPLAY_VERSION):
+        if (descriptor.get("id"), descriptor.get("name"), descriptor.get("version")) != (mod_id, name, version):
             sys.exit("Wrong CarPlay descriptor id, name or version")
     with tempfile.TemporaryDirectory() as directory:
         key = Path(directory) / "public.der"
@@ -182,7 +196,7 @@ id=dl3.setup
 name=DL3 통합 설치
 type=application
 package-version={SETUP_VERSION}
-short-desc="USB 핫스팟, 무선 CarPlay, 드라이브 홈 설치 및 제거"
+short-desc="내장 Wi-Fi나 USB 핫스팟으로 무선 CarPlay·AA, 드라이브 홈 설치 (시험판)"
 detailed-desc="{description}"
 os="{OS}"
 models="any"
@@ -209,16 +223,19 @@ def main():
     a = ap.parse_args()
 
     hotspot, carplay = read_components()
+    stock = read_stock()
     home = integrated_home()
     want = plan_constants()
     for raw, package_id, name, version in ((hotspot, HOTSPOT, "DL3 Wireless LAN AP", HOTSPOT_VERSION),
                                            (carplay, CARPLAY, "DL3 Wireless CarPlay", CARPLAY_VERSION),
-                                           (home, "kr.drive.home", "드라이브 홈", want["home"])):
+                                           (home, "kr.drive.home", "드라이브 홈", want["home"]),
+                                           (stock, STOCK, STOCK_NAME, want["stock"][0])):
         fields = meta(raw)
         if (fields.get("id"), fields.get("name"), fields.get("package-version")) != (
                 package_id, name, version):
             sys.exit(f"Wrong NEMESIS id, name or version in {package_id}")
-    for key, package, version in (("hotspot", hotspot, HOTSPOT_VERSION), ("carplay", carplay, CARPLAY_VERSION)):
+    for key, package, version in (("hotspot", hotspot, HOTSPOT_VERSION), ("carplay", carplay, CARPLAY_VERSION),
+                                  ("stock", stock, want["stock"][0])):
         dependencies = set(meta(package).get("depends", "").split(","))
         conflicts = sorted(item[1:].partition("@")[0] for item in dependencies if item.startswith("!"))
         if (version, conflicts) != want[key]:
@@ -227,8 +244,12 @@ def main():
             required = {f"hmgapi@>={want['hmgapi']}", f"{HOTSPOT}@>={HOTSPOT_VERSION}"}
             if not required.issubset(dependencies):
                 sys.exit("Missing HMG-API or LAN AP dependency in the CarPlay package")
+        if key == "stock" and (f"hmgapi@>={want['hmgapi']}" not in dependencies
+                               or any(d.startswith(HOTSPOT + "@") for d in dependencies)):
+            sys.exit("The Stock AP + AA package must need HMG-API and not the LAN AP")
     check_signed_mod(carplay)
-    payload = [(HOTSPOT + ".zip", hotspot), (CARPLAY + ".zip", carplay), ("kr.drive.home.zip", home)]
+    check_signed_mod(stock, STOCK_MOD, STOCK_MOD_VERSION, STOCK_NAME)
+    payload = [(HOTSPOT + ".zip", hotspot), (CARPLAY + ".zip", carplay), (STOCK + ".zip", stock), ("kr.drive.home.zip", home)]
     setup = setup_package(Path(a.setup_apk).read_bytes(), payload)
     usb = f"""[nemesis]
 version=1.1

@@ -4,7 +4,7 @@
 db=${DL3_TEST_ROOT:-}/data/nemesis
 package="$PWD/packages/dl3.setup.zip"
 want='@SETUP_VERSION@'
-want_code=10
+want_code=11
 
 stop() { echo "$*" >&2; exit 1; }
 
@@ -138,7 +138,8 @@ REGISTRY
         case "$current/$build" in
             # The released 1.0.1 (codes 6 and 7) and 1.0.2 (code 8): NEMESIS updates it in place through the queue (Claude, 1.0.2·1.0.3).
             # 1.0.3 code 9 was withdrawn on its release day and replaced by 1.0.3 code 10: not updated here (stop below).
-            1.0.1/1.0.1/6|1.0.1/1.0.1/7|1.0.2/1.0.2/8) upgrade=$build ;;
+            # Stock AP + AA beta1 (1.0.99.1, code 11) updates 1.0.3 code 10 the same way (Claude, 2026-11-29).
+            1.0.1/1.0.1/6|1.0.1/1.0.1/7|1.0.2/1.0.2/8|1.0.3/1.0.3/10) upgrade=$build ;;
             1.0.1/1.0.1/2|1.0.2/1.0.2/3|1.0.3/1.0.3/4|1.0.4/1.0.4/5)
                 stop "이전 DL3 통합 설치가 등록되어 있습니다. 자동 교체를 중단했습니다. 기존 설치기 제거가 필요하면 NEMESIS 매니저에서 DL3 통합 설치 항목만 확인해 주세요." ;;
             *) stop "등록 상태와 Android 빌드를 확인해 주세요. 기존 설치기를 보존했습니다." ;;

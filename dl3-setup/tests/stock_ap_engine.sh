@@ -2,7 +2,8 @@
 # DL3 Stock AP + AA beta1 (Claude, 2026-11-29): the signed mod with HMG-API's own engine (host mode) on fake
 # K5 DL3 units. A unit with no Wi-Fi driver refuses it. A Korean unit with the driver but an unpowered chip
 # (HMG-API's hmgapi.wifi.unpowered) takes it, and apply turns on the hotspot feature and asks for the
-# projection AP. A chip seen on SDIO takes it too. No dl3ap0 firewall rule is left.
+# projection AP. A chip seen on SDIO takes it too. No dl3ap0 firewall rule is left. Removing it (the setup's
+# fallback to the USB dongle) turns the hotspot feature off again.
 #   HMGAPI_SDK=<unpacked rc10 SDK> stock_ap_engine.sh <stock component zip> <rc10 nemesis package zip>
 set -e
 Z=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); RT=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
@@ -52,6 +53,13 @@ for W in unpowered seen; do
     NR=$(cat $R/data/hmgapi/state/net.rules 2>/dev/null || true)
     check "$W chip: no dl3ap0 rule" "" "$(echo "$NR" | grep dl3ap0 || true)"
     has "$W chip: CarPlay port rule on the hotspot" "7000" "$NR"
+    # the setup's fallback to the USB dongle: NEMESIS's preuninstall does engine remove + apply
+    eng remove $MOD --from-nemesis
+    check "$W chip: remove succeeds" 0 $rc
+    eng apply
+    check "$W chip: apply after remove succeeds" 0 $rc
+    check "$W chip: the hotspot feature is off again" no "$([ -f $R/system/etc/permissions/$HOT.xml ] && echo yes || echo no)"
+    check "$W chip: no projection AP asked" "" "$(grep $MOD $R/data/hmgapi/state/wifi.txt 2>/dev/null || true)"
 done
 
 W=$(cat $T/wrap/NEMESIS.data)

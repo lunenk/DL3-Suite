@@ -24,6 +24,14 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 단계 판단은 `Plan.java` 하나에 있고(Android 클래스 없음), `build_setup.py`가 이 파일의 버전·충돌 목록을 실제 패키지의 `NEMESIS.data`와 대조합니다.
 - 드라이브 홈은 `kr.drive.home` NEMESIS 패키지로 감쌌습니다. NEMESIS는 업데이트할 때 예전 APK를 `pm uninstall` 하므로 업데이트마다 배경화면 선택이 처음으로 돌아갑니다.
 
+## 순정 AP + AA-beta1 (내장 Wi-Fi, Claude, 2026-11-29)
+
+- `payload/`에 `hmgapi.dl3-stock-ap-aa.zip`(DL3 Stock AP + AA 1.1.0-beta.1, NEMESIS 1.0.99.1)을 더 담습니다. CarPlay 1.0.2와 같은 hooks·레시피에 `"wifi": {"hotspot": true, "projection": true}`와 `system.features ["hmgapi.wifi"]`를 넣고 dl3ap0 규칙과 동글 설정을 뺀 서명 모드입니다(`tools/stock_ap_component.py`, 같은 키). rc10의 설치 검사는 칩이 꺼진 차에 `hotspot`만 셉니다.
+- 내장 Wi-Fi 판단은 `Setup.builtInWifi()`가 HMG-API SystemCheck와 같은 파일로 합니다: `/sys/bus/sdio/devices`에 장치가 있거나 `/data/hmgapi/public/wifi-chip`이 있으면 seen, Broadcom 드라이버(`/system/wifi/bcmdhd.ko`, `fw_bcmdhd.bin`, `com.hkmc.software.wifi.module.xml`)만 있으면 unpowered, 둘 다 아니면 없음.
+- `Plan.stock()`: 동글 패키지(LAN AP·CarPlay)가 있거나 저장한 선택(`setup` 설정의 `wifi_path`: `dongle`·`nochip`)이 있으면 동글 경로, 아니면 Stock AP + AA가 있거나 내장 Wi-Fi가 seen·unpowered일 때 내장 경로.
+- 내장 경로: Stock AP + AA, 드라이브 홈, 연결 허용(`dl3-stock-ap-aa`), 다시 시작, 마지막에 ‘내장 Wi-Fi 확인’. 다시 시작 뒤 180초가 지나도 칩이 안 보이고 핫스팟 기능 파일이 있으면 ‘무선랜카드로 설치’(`nochip` 저장) → 동글 경로 첫 단계에서 Stock AP + AA를 제거(preuninstall이 engine remove + apply로 핫스팟 기능을 되돌림)하고 기존 순서대로 설치합니다. 연결 허용은 두 모드 중 이 경로의 것만 남깁니다.
+- 검사: `tests/stock_ap_engine.sh`(rc10 SDK 엔진으로 칩 없음·꺼짐·켜짐 차량에 설치·적용·제거, CI에서 실행), `PlanCheck`의 `stockAp()`.
+
 ## 빌드와 검사
 
 ```sh
@@ -48,3 +56,4 @@ CI(`.github/workflows/dl3-setup.yml`)가 위를 모두 하고, Android 4.4 에�
 - 직접 HMG-API 1.1.0 설치 뒤 NEMESIS 1.17.1 업데이트, 이어서 이 USB 설치
 - rc10·1.1.0 차에서 CarPlay 1.0.1 → 1.0.2 업데이트
 - `hmgapi.json` 병합 뒤 Apply changes와 재부팅, 무선 CarPlay 연결
+- 순정 AP + AA-beta1: 내장 Wi-Fi 차량에서 칩 판단·핫스팟 켜짐·무선 CarPlay와 Android Auto 연결, 내장 Wi-Fi가 없는 차량에서 ‘무선랜카드로 설치’ 전환
