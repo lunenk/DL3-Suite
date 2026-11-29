@@ -15,7 +15,7 @@ MODEL_LINES = (
     "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_APK_SHA = "9f9779b7741d3e3e9cb9d68382a48db32c6e4ff1a32aa1f9d9b91c095c509c21"
+HOME_APK_SHA = "d0d47a4c8c6f20b5f27c3f0f5f1c37cddb3a7d8f3a6494089976c5d96aabdf05"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
 
 
@@ -42,7 +42,7 @@ def check_description(package, features, precautions=()):
 
 
 def check_home_payload(embedded):
-    original = RELEASES / "drive-home-1.0.99.1/DL3-DriveHome-1.0.99.1-NEMESIS.zip"
+    original = RELEASES / "drive-home-1.0.99.2/DL3-DriveHome-1.0.99.2-NEMESIS.zip"
     with ZipFile(original) as standalone:
         assert embedded.namelist() == standalone.namelist()
         for member in standalone.namelist():
@@ -77,7 +77,7 @@ with ZipFile(sys.argv[1]) as usb, ZipFile(io.BytesIO(usb.read("packages/dl3.setu
         assert paragraphs[-1] == RESPONSIBILITY, paragraphs
         with ZipFile(io.BytesIO(stock.read("mod/package.zip"))) as mod:
             signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
-            assert signed[-1] == RESPONSIBILITY and "시험판(beta1)" in signed[1], signed
+            assert signed[-1] == RESPONSIBILITY and "시험판(beta2)" in signed[1], signed
     with ZipFile(io.BytesIO(setup.read("payload/kr.drive.home.zip"))) as home:
         check_description(home, ("시계", "날씨", "폰 프로젝션", "곡명", "가수"),
                           ("업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다.",))

@@ -129,7 +129,7 @@ ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\
 ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.1|\n'
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
 cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay|0|application|1.0.2|dl3.carplay.hotspot@>=1.0.1,hmgapi@>=1.0.99.10\n'
-home='kr.drive.home|드라이브 홈|0|application|1.0.99.1|\n'
+home='kr.drive.home|드라이브 홈|0|application|1.0.99.2|\n'
 for size in 1280x456 800x480; do
     adb shell wm size $size
     adb shell wm density 160
@@ -220,13 +220,14 @@ state 1.17.1 "$hmg$ap$cp$home" '' no
 shot "install-5-network" started "연결 허용"
 # Built-in Wi-Fi found, maybe there, or not there (Claude, 2026-11-29): which packages the setup puts on.
 # The chip is faked the way Setup.builtInWifi() looks for it: HMG-API's wifi-chip file, or the Broadcom driver only.
-stock='hmgapi.dl3-stock-ap-aa|DL3 Stock AP + AA|0|application|1.0.99.1|hmgapi@>=1.0.99.10\n'
+stock='hmgapi.dl3-stock-ap-aa|DL3 Stock AP + AA|0|application|1.0.99.2|hmgapi@>=1.0.99.10\n'
 driver="/system/wifi/bcmdhd.ko /system/wifi/fw_bcmdhd.bin /system/etc/permissions/com.hkmc.software.wifi.module.xml"   # all three, as HMG-API asks
 feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
 adb shell pm clear kr.dl3.setup >/dev/null
 adb shell "mkdir -p /data/hmgapi/public && : > /data/hmgapi/public/wifi-chip && chmod 755 /data/hmgapi /data/hmgapi/public && chmod 644 /data/hmgapi/public/wifi-chip"
 state 1.17.1 "$hmg" '' no
 shot "wifi-found-1-start" "" "설치 시작"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null   # HMG-API's hooks, checked before starting
 shot "wifi-found-2-stock" started "DL3 Stock AP + AA 설치"
 state 1.17.1 "$hmg$stock" '' no
 shot "wifi-found-3-home" started "드라이브 홈 설치"
@@ -234,6 +235,7 @@ state 1.17.1 "$hmg$stock$home" '' no
 shot "wifi-found-4-network" started "연결 허용"
 state 1.17.1 "$hmg$stock$home" '' stock
 shot "wifi-found-5-done" started "설치 완료"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null
 adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi; for f in $driver; do : > \$f; chmod 644 \$f; done"
 state 1.17.1 "$hmg" '' no
 shot "wifi-maybe-1-start" "" "설치 시작"

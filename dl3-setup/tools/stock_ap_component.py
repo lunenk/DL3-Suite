@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DL3 Stock AP + AA beta1: the signed DL3 Wireless CarPlay 1.0.2 for head units with the built-in Wi-Fi chip.
+"""DL3 Stock AP + AA beta2: the signed DL3 Wireless CarPlay 1.0.2 for head units with the built-in Wi-Fi chip.
 
 Same hooks.jar, recipes and files as 1.0.2. Only the descriptors change, so the code paths are the ones
 1.0.2 already has for a car without the DL3 USB hotspot (Bridge.dl3UsbAp() false: upstream's
@@ -25,23 +25,25 @@ from cryptography.hazmat.primitives import serialization
 import carplay_component as base
 
 SOURCE = base.REPO / "releases/dl3-components-1.0.2"
-OUTPUT = base.REPO / "releases/dl3-components-stock-ap-aa-beta1"
+OUTPUT = base.REPO / "releases/dl3-components-stock-ap-aa-beta2"
 MOD = "dl3-stock-ap-aa"
 PACKAGE = "hmgapi." + MOD
 NAME = "DL3 Stock AP + AA"
-MOD_VERSION = "1.1.0-beta.1"
-PACKAGE_VERSION = "1.0.99.1"   # NEMESIS compares numbers: 1.0.99.N is 1.1.0-beta.N, as HMG-API numbers its rcs
+MOD_VERSION = "1.1.0-beta.2"
+PACKAGE_VERSION = "1.0.99.2"   # NEMESIS compares numbers: 1.0.99.N is 1.1.0-beta.N, as HMG-API numbers its rcs
 DONGLE = ("dl3.carplay.hotspot", "hmgapi.k5-dl3-usb-carplay")
+# beta2 (Claude, 2026-11-29): every other hotspot package too (Plan.HOTSPOT_CONFLICTS): HMG-API brings up its own AP
+OTHER_HOTSPOTS = ("usbwifi.hotspot", "jmk-wifi", "korea.projection", "k5dl3.usbap.sync", "stock.hotspot")
 DONGLE_SETTINGS = {"usb_allow_all", "usb_stop_on_acc_off", "usb_diagnostics"}
 DESCRIPTION = ("차량 내장 Wi-Fi로 아이폰 무선 CarPlay와 안드로이드 무선 Android Auto를 연결합니다. "
                "CarPlay 경로 안내 중에는 계기판과 HUD에 다음 회전 안내가 표시됩니다.\n\n"
-               "시험판(beta1)입니다. 내장 Wi-Fi가 있는 K5 DL3에서 아직 실차 확인 전입니다.\n"
+               "시험판(beta2)입니다. 내장 Wi-Fi가 있는 K5 DL3에서 아직 실차 확인 전입니다.\n"
                "무선랜 동글(AX900mini)은 쓰지 않습니다.\n\n"
                "HMG-API 1.1.0 이상과 NEMESIS 1.17.1 이상이 필요합니다.\n\n"
                "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.")
 SHORT = "내장 Wi-Fi로 무선 CarPlay·Android Auto (시험판)"
 DETAILED = ("차량 내장 Wi-Fi로 무선 CarPlay와 Android Auto를 연결합니다.\n\n"
-            "시험판(beta1)입니다. 내장 Wi-Fi가 있는 K5 DL3에서 아직 실차 확인 전입니다. 무선랜 동글은 쓰지 않습니다.\n\n"
+            "시험판(beta2)입니다. 내장 Wi-Fi가 있는 K5 DL3에서 아직 실차 확인 전입니다. 무선랜 동글은 쓰지 않습니다.\n\n"
             "HMG-API 1.1.0 이상과 NEMESIS 1.17.1 이상이 필요합니다.\n\n"
             "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.")
 
@@ -62,7 +64,7 @@ def stock(wrapper_zip, key):
         raise ValueError("Re-signing 1.0.2 doesn't give the committed mod: wrong key or input")
     m = json.loads(unsigned["mod.json"])
     m.update(id=MOD, name=NAME, version=MOD_VERSION, description=DESCRIPTION)
-    m["nemesis_conflicts"] = m["nemesis_conflicts"] + list(DONGLE)
+    m["nemesis_conflicts"] = m["nemesis_conflicts"] + [d for d in DONGLE + OTHER_HOTSPOTS if d not in m["nemesis_conflicts"]]
     m["system"] = dict(m["system"], features=["hmgapi.wifi"])
     m["wifi"] = {"hotspot": True, "projection": True}   # rc10 SystemCheck only counts "hotspot" for an unpowered chip
     m["network"]["rules"] = [r for r in m["network"]["rules"] if "dl3ap0" not in (r.get("in"), r.get("out"))]
@@ -77,7 +79,7 @@ def stock(wrapper_zip, key):
     meta = wrapper["NEMESIS.data"].decode()
     depends = [d for d in meta.split('\ndepends="', 1)[1].split('"', 1)[0].split(",")
                if not d.startswith(DONGLE[0] + "@")]
-    depends += ["!" + d for d in DONGLE]
+    depends += ["!" + d for d in DONGLE + OTHER_HOTSPOTS if "!" + d not in depends]
     for k, v in (("id", PACKAGE), ("name", NAME), ("package-version", PACKAGE_VERSION),
                  ("short-desc", f'"{SHORT}"'), ("detailed-desc", f'"{DETAILED}"'), ("depends", '"' + ",".join(depends) + '"')):
         meta = field(meta, k, v)

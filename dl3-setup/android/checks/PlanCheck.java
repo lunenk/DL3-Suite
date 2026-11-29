@@ -103,15 +103,7 @@ public final class PlanCheck {
         f.wifi = Plan.WIFI_UNPOWERED;
         Plan.Screen s = Plan.screen(f);
         eq("driver only: the built-in way", true, Plan.stock(f));
-        eq("stock rows", 4, s.steps.size());
-        eq("stock row", "DL3 Stock AP + AA 1.1.0-beta.1", s.steps.get(0).title);
-        eq("check row last", Plan.WIFI_CHECK, s.steps.get(3).title);
-        eq("stock 1: Stock AP + AA", Plan.STOCK, s.current.pkg);
-        eq("stock 1: install", Plan.A_INSTALL, s.current.action);
-        eq("stock 1: says no dongle needed", true, s.current.guide.contains("무선랜카드(AX900mini)는 필요 없습니다"));
-        eq("stock 1: Android Auto named", true, s.current.guide.contains("Android Auto"));
-        eq("stock 1: the dongle way offered", Plan.A_DONGLE, s.altAction);
-        for (Plan.Step row : s.steps) noDongleWords("stock row " + row.title, row);
+        eq("driver only: Stock AP + AA first, no extra restart", Plan.STOCK, s.current.pkg);
         Plan.Screen st = Plan.first(f);
         eq("stock first: start", Plan.A_START, st.current.action);
         eq("stock first: check the hooks", true, st.current.guide.contains("‘Hooks on’"));
@@ -120,7 +112,30 @@ public final class PlanCheck {
         eq("stock first: dongle button there", Plan.A_DONGLE, st.altAction);
         eq("stock first: no unplug notice", false, st.current.guide.contains("AX900mini가 꽂혀 있으면"));
         f.wifi = Plan.WIFI_SEEN;
+        s = Plan.screen(f);
+        eq("stock rows", 4, s.steps.size());
+        eq("check row not done before install", Plan.Kind.TODO, s.steps.get(3).kind);
+        eq("stock row", "DL3 Stock AP + AA 1.1.0-beta.2", s.steps.get(0).title);
+        eq("check row last", Plan.WIFI_CHECK, s.steps.get(3).title);
+        eq("stock 1: Stock AP + AA", Plan.STOCK, s.current.pkg);
+        eq("stock 1: install", Plan.A_INSTALL, s.current.action);
+        eq("stock 1: says no dongle needed", true, s.current.guide.contains("무선랜카드(AX900mini)는 필요 없습니다"));
+        eq("stock 1: Android Auto named", true, s.current.guide.contains("Android Auto"));
+        eq("stock 1: the dongle way offered", Plan.A_DONGLE, s.altAction);
+        for (Plan.Step row : s.steps) noDongleWords("stock row " + row.title, row);
         eq("chip seen: says found", true, Plan.first(f).current.guide.contains("내장 Wi-Fi를 찾았습니다"));
+        eq("chip seen: check row not done before install", Plan.Kind.TODO, Plan.screen(f).steps.get(3).kind);
+        for (String old : Plan.OLD_DONGLE) {
+            f.pkgs.put(old, "1.0");
+            eq("earlier dongle " + old + ": the dongle way", false, Plan.stock(f));
+            f.pkgs.remove(old);
+        }
+        for (String other : Plan.HOTSPOT_CONFLICTS) {
+            boolean dongle = java.util.Arrays.asList(Plan.OLD_DONGLE).contains(other);
+            f.pkgs.put(other, "1.0");
+            if (!dongle) eq("other hotspot " + other + ": blocked on the built-in way", Plan.Kind.BLOCKED, Plan.screen(f).steps.get(0).kind);
+            f.pkgs.remove(other);
+        }
         f.wifi = Plan.WIFI_UNPOWERED;
 
         f.pkgs.put(Plan.STOCK, Plan.STOCK_VER);
@@ -188,7 +203,7 @@ public final class PlanCheck {
         eq("no chip: no way back", null, s.altAction);
         f.pkgs.remove(Plan.STOCK);
         f.rebootFor = Plan.A_UNINSTALL;
-        eq("no chip 2: AP", Plan.HOTSPOT, cur(f).pkg);
+        eq("no chip 2: AP right after, one restart at the end", Plan.HOTSPOT, cur(f).pkg);
         eq("no chip 2: no way back", null, Plan.screen(f).altAction);
         notice("no chip 2", cur(f));
         f.pkgs.put(Plan.HOTSPOT, Plan.HOTSPOT_VER);
@@ -197,6 +212,7 @@ public final class PlanCheck {
         eq("no chip: for the dongle mod", Plan.CARPLAY_MOD, Plan.networkMod(f));
         f.allowNetwork = Boolean.TRUE;
         f.allowStock = Boolean.FALSE;
+        f.rebootFor = Plan.A_NETWORK;
         eq("no chip: restart", Plan.A_REBOOT, cur(f).action);
         eq("dongle packages keep the dongle way", false, Plan.stock(f));
         f.wifiPath = null;
@@ -217,7 +233,7 @@ public final class PlanCheck {
         f.wifi = Plan.WIFI_SEEN;
         eq("upstream CarPlay blocks the stock way", Plan.Kind.BLOCKED, cur(f).kind);
         noDongleWords("stock conflict", cur(f));
-        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.STOCK, "1.0.99.2");
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.STOCK, "1.0.99.3");
         f.stockName = Plan.STOCK_NAME;
         protectedPackage("future Stock AP + AA", f);
 
@@ -452,22 +468,22 @@ public final class PlanCheck {
 
         // updates are named on the row, the button and the first screen
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "0.9.1");
-        eq("home update row", "드라이브 홈 1.1.0-beta.1 업데이트", cur(f).title);
+        eq("home update row", "드라이브 홈 1.1.0-beta.2 업데이트", cur(f).title);
         eq("home update button", "드라이브 홈 업데이트", cur(f).button);
         eq("home update function and caution", true, cur(f).guide.contains("현재 재생 중인 곡") && cur(f).guide.contains("설정이 초기화될 수 있습니다"));
-        eq("home update says from what", true, cur(f).guide.contains("현재 버전 0.9.1에서 1.1.0-beta.1 버전으로"));
-        eq("first screen lists it", true, Plan.first(f).current.guide.contains("업데이트할 항목\n   드라이브 홈 0.9.1 → 1.1.0-beta.1"));
+        eq("home update says from what", true, cur(f).guide.contains("현재 버전 0.9.1에서 1.1.0-beta.2 버전으로"));
+        eq("first screen lists it", true, Plan.first(f).current.guide.contains("업데이트할 항목\n   드라이브 홈 0.9.1 → 1.1.0-beta.2"));
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
         f.hotspotName = Plan.OLD_HOTSPOT;
-        eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\n드라이브 홈 0.9.1 → 1.1.0-beta.1", Plan.updates(f));
+        eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\n드라이브 홈 0.9.1 → 1.1.0-beta.2", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "1.0.1");
-        eq("home 1.0.1 updates to 1.1.0-beta.1", "드라이브 홈 1.0.1 → 1.1.0-beta.1", Plan.updates(f));
-        eq("home 1.0.1 update row", "드라이브 홈 1.1.0-beta.1 업데이트", cur(f).title);
+        eq("home 1.0.1 updates to 1.1.0-beta.2", "드라이브 홈 1.0.1 → 1.1.0-beta.2", Plan.updates(f));
+        eq("home 1.0.1 update row", "드라이브 홈 1.1.0-beta.2 업데이트", cur(f).title);
         // 1.0.2, the standalone 1.0.3 (os widened, same app) and 1.0.4 are updated to 1.1.0-beta.1, not reported as unsupported.
         for (String v : new String[]{"1.0.2", "1.0.3", "1.0.4"}) {
             f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, v);
-            eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.1.0-beta.1", Plan.updates(f));
-            eq("home " + v + " update row", "드라이브 홈 1.1.0-beta.1 업데이트", cur(f).title);
+            eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.1.0-beta.2", Plan.updates(f));
+            eq("home " + v + " update row", "드라이브 홈 1.1.0-beta.2 업데이트", cur(f).title);
         }
         // CarPlay 1.0.1 (hmgapi@>=1.0.99.10, the same signer) is updated in place to 1.0.2 for HMG-API 1.1.0.
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
@@ -479,7 +495,7 @@ public final class PlanCheck {
         f.pkgs.put(Plan.HOME, "1.0.2");
         f.hotspotName = Plan.OLD_HOTSPOT;
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
-        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → 1.0.2\n드라이브 홈 1.0.2 → 1.1.0-beta.1", Plan.updates(f));
+        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → 1.0.2\n드라이브 홈 1.0.2 → 1.1.0-beta.2", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
         f.carplayName = Plan.OLD_CARPLAY;
         eq("1.0.1 under another name: not updated", null, Plan.updates(f));
@@ -493,7 +509,7 @@ public final class PlanCheck {
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.0.1", st.steps.get(0).title);
         eq("CarPlay label", "DL3 Wireless CarPlay 1.0.2", st.steps.get(1).title);
-        eq("Drive Home label", "드라이브 홈 1.1.0-beta.1", st.steps.get(2).title);
+        eq("Drive Home label", "드라이브 홈 1.1.0-beta.2", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));
         eq("first: says what the unit has", true, st.current.guide.contains("HMG-API 1.1.0 / NEMESIS 1.17.1"));

@@ -18,9 +18,9 @@ final class Plan {
     static final String NEMESIS_MIN = "1.17.1";
     static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
     static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.2", CARPLAY_NAME = "DL3 Wireless CarPlay", CARPLAY_MOD = "k5-dl3-usb-carplay";
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.1", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.1
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.2", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.2
     // Stock AP + AA beta1 (Claude, 2026-11-29): CarPlay 1.0.2's code on the built-in Wi-Fi, for cars that have it
-    static final String STOCK = "hmgapi.dl3-stock-ap-aa", STOCK_VER = "1.0.99.1", STOCK_NAME = "DL3 Stock AP + AA", STOCK_MOD = "dl3-stock-ap-aa";
+    static final String STOCK = "hmgapi.dl3-stock-ap-aa", STOCK_VER = "1.0.99.2", STOCK_NAME = "DL3 Stock AP + AA", STOCK_MOD = "dl3-stock-ap-aa";
 
     static final String OLD_HOTSPOT = "DL3 USB Wi-Fi Hotspot";
     static final String OLD_CARPLAY = "DL3 NEMESIS Wireless CarPlay + TBT";
@@ -31,7 +31,10 @@ final class Plan {
     static final String[] CARPLAY_CONFLICTS = {"wireless.projection", "projection.tbt", "enhanced.projection",
             "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt"};
     static final String[] STOCK_CONFLICTS = {"wireless.projection", "projection.tbt", "enhanced.projection",
-            "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt", "dl3.carplay.hotspot", "hmgapi.k5-dl3-usb-carplay"};
+            "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt", "dl3.carplay.hotspot", "hmgapi.k5-dl3-usb-carplay",
+            "usbwifi.hotspot", "jmk-wifi", "korea.projection", "k5dl3.usbap.sync", "stock.hotspot"};   // beta2: every other hotspot too
+    // beta2 (Claude, 2026-11-29): earlier USB dongle packages; a car with one of them is an existing dongle user
+    static final String[] OLD_DONGLE = {"usbwifi.hotspot", "k5dl3.usbap.sync", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt"};
 
     // the built-in Wi-Fi, as HMG-API's SystemCheck sees it: on SDIO, or the Broadcom driver there with the chip not powered yet
     static final String WIFI_SEEN = "seen", WIFI_UNPOWERED = "unpowered";
@@ -191,7 +194,7 @@ final class Plan {
 
     /** True for the built-in Wi-Fi way: a car with the chip or its driver, and no dongle package or choice for the dongle. */
     static boolean stock(Facts f) {
-        if (f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(CARPLAY) || f.wifiPath != null) return false;
+        if (f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(CARPLAY) || f.wifiPath != null || installed(f, OLD_DONGLE) != null) return false;
         return f.pkgs.containsKey(STOCK) || f.wifi != null;
     }
 
@@ -209,6 +212,7 @@ final class Plan {
     private static Screen stockScreen(Facts f) {
         Screen s = new Screen();
         String st = f.pkgs.get(STOCK), c = installed(f, STOCK_CONFLICTS), t = STOCK_NAME + " " + shown(STOCK_VER);
+
         if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) s.steps.add(done(t));
         else if (st != null) s.steps.add(unsupported(t, st, STOCK_WARNING));
         else if (c != null) s.steps.add(blocked(t, STOCK_WARNING, removeGuide(c)));
@@ -218,7 +222,8 @@ final class Plan {
         if (allowed(f.allowStock, f.allowNetwork)) s.steps.add(done(FIREWALL));
         else s.steps.add(new Step(FIREWALL, Kind.TODO, numbered(1, "‘연결 허용’을 눌러 주세요.\n이제 무선 CarPlay와 Android Auto가 차량 내장 Wi-Fi를 쓸 수 있습니다."), A_NETWORK, "연결 허용"));
         Step check;
-        if (WIFI_SEEN.equals(f.wifi)) check = done(WIFI_CHECK);
+        if (st == null) check = new Step(WIFI_CHECK, Kind.TODO, "설치와 다시 시작이 끝난 뒤 내장 Wi-Fi를 확인합니다.", A_REFRESH, "다시 확인");
+        else if (WIFI_SEEN.equals(f.wifi)) check = done(WIFI_CHECK);
         else if (!f.wifiOn) check = new Step(WIFI_CHECK, Kind.TODO, numbered(1,
                 "HMG-API가 아직 내장 Wi-Fi를 켜지 않았습니다.\nHMG-API 앱에서 Apply changes를 누른 뒤 내비게이션을 다시 시작해 주세요.",
                 "‘DL3 통합 설치’를 다시 열고 ‘다시 확인’을 눌러 주세요."), A_REFRESH, "다시 확인");

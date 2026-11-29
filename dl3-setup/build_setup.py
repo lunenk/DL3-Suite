@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (Stock AP + AA beta1, 1.0.99.1) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (Stock AP + AA beta2, 1.0.99.2) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.99.1"   # 1.1.0-beta.1: Stock AP + AA beta1 (Claude, 2026-11-29)
+SETUP_VERSION = "1.0.99.2"   # 1.1.0-beta.2: Stock AP + AA beta2 (Claude, 2026-11-29)
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta1 adds DL3 Stock AP + AA for the built-in Wi-Fi (dl3-setup/tools/stock_ap_component.py)
 HOTSPOT_VERSION = "1.0.1"
@@ -27,13 +27,13 @@ HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
 MOD_SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce229"
-STOCK_COMPONENTS = REPO / "releases/dl3-components-stock-ap-aa-beta1"
+STOCK_COMPONENTS = REPO / "releases/dl3-components-stock-ap-aa-beta2"
 STOCK = "hmgapi.dl3-stock-ap-aa"
 STOCK_MOD = "dl3-stock-ap-aa"
 STOCK_NAME = "DL3 Stock AP + AA"
-STOCK_MOD_VERSION = "1.1.0-beta.1"
-HOME = REPO / "releases/drive-home-1.0.99.1/DL3-DriveHome-1.0.99.1-NEMESIS.zip"
-HOME_SHA = "b1fac9101a836a5555a5d5cd0ce974b454bcbb0e4588f8afe3a1eb1399e21d86"
+STOCK_MOD_VERSION = "1.1.0-beta.2"
+HOME = REPO / "releases/drive-home-1.0.99.2/DL3-DriveHome-1.0.99.2-NEMESIS.zip"
+HOME_SHA = "a13c0a5da656eeaab504f5e7a612e693325feaac0f24e46f728d438ac4d736fc"
 
 
 VERIFIED_MODELS = (
