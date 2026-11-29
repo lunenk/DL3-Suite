@@ -213,5 +213,5 @@ NEMESIS 1.17.2 검증은 1.17.1과 1.17.2의 공개 소스를 대조한 결과�
 - `releases/drive-home-1.0.4/`: 포함하는 드라이브 홈 패키지(원본은 DL3-DriveHome)
 - `releases/dl3-suite-<버전>/`: 배포용 USB ZIP
 
-정식 빌드만 둡니다. 테스트 이력과 LAN AP·CarPlay 패키지의 빌드 소스는 비공개 저장소에 있습니다.
+정식 빌드만 둡니다.
 에이전트 작업 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
