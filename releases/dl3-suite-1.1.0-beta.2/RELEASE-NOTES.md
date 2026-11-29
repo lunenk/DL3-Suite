@@ -4,7 +4,7 @@ Claude(Anthropic)가 2026-11-29에 만든 시험판입니다. beta1을 대신합
 
 | 파일 | SHA-256 |
 | --- | --- |
-| `DL3-Setup-StockAP-AA-beta2-USB.zip` (통합 설치 USB) | `a926f1db1b3fd61bdffbf2386ec49cbe3042b5be5f8eb63143e71f7783770c33` |
+| `DL3-Setup-StockAP-AA-beta2-USB.zip` (통합 설치 USB) | `dadb917a93b4b5301408c38c80e22df1186c404dcbb58a8bde1a0017c8cadf7c` |
 | `DL3-DriveHome-1.0.99.2-USB.zip` (드라이브 홈 단독 USB, [DL3-DriveHome v1.1.0-beta.2](https://github.com/lunenk/DL3-DriveHome/releases/tag/v1.1.0-beta.2)) | `7b4ff4c89ab8061c98c9c8e1d750dbc38a657588eb545cf3de82059aee3fbaaf` |
 
 ## beta1에서 바뀐 것
