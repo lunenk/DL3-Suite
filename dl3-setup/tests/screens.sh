@@ -211,9 +211,9 @@ adb shell wm size 1280x456
 state 1.17.1 "$hmg" '' no
 shot "install-1-start" "" "설치 시작"
 shot "install-2-lan-ap" started "DL3 Wireless LAN AP 설치"
-# press it: NEMESIS reports the job running, and the busy screen keeps the step list it came from
+# press it: the fake queue then lists the job (as NEMESIS does), and the busy screen keeps the step list it came from
 coordinates=$(button_coordinates "DL3 Wireless LAN AP 설치")
-adb shell "echo '4 running install dl3.carplay.hotspot rc=0 unclean=0' > $F/queue; chmod 644 $F/queue"
+adb shell chmod 666 $F/queue
 adb shell input tap $coordinates
 wait_for_text "설치하는 중"
 sleep 1
