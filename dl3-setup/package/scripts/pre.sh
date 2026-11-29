@@ -2,14 +2,14 @@
 # USB checks prerequisites before queueing. NEMESIS runs this again in the staged package.
 case "$(getprop ro.build.product)" in DL3.KOR.*.260902|DL322.KOR.*.260902|DL3HEV.KOR.*.260902|DL3HEV22.KOR.*.260902) ;; *) echo "이 설치 USB는 국내형 K5 DL3의 260902 펌웨어에서만 사용할 수 있습니다."; exit 1 ;; esac
 
-# HMG-API 1.1.0 or later is the owner's step: without it, show where to start and stop here.
+# HMG-API 1.1.0 or later (or 1.1.0-rc.10, the same code) is the owner's step: without it, show where to start and stop here.
 # Its version is in /data/hmgapi/installed.txt ("version 1.1.0"), as NEMESIS's boot/compat.sh reads it.
-# 1.1.0-rc.10 has the same code as 1.1.0 but is a pre-release: it is refused like the other rcs (Claude, 1.0.3).
 H=${DL3_TEST_ROOT:-}/data/hmgapi/installed.txt
 v=
 [ -f "$H" ] && while read -r k rest; do [ "$k" = version ] && { v=$rest; break; }; done < "$H"
 ok=
 case $v in
+    1.1.0-rc.*) n=${v#1.1.0-rc.}; case $n in ''|*[!0-9]*) ;; *) [ "$n" -ge 10 ] && ok=1 ;; esac ;;
     0.*|1.0.*|1.1.0-*|'') ;;
     1.*|[2-9].*) ok=1 ;;   # 1.1.0 and later releases
 esac
