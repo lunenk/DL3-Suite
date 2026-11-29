@@ -32,7 +32,6 @@ state() {
     printf '%b' "$2" > "$tmp/pkgs"
     printf '%b' "$3" > "$tmp/queue"
     if [ "$4" = yes ]; then echo '{"overrides":{"allow_network":["k5-dl3-usb-carplay"]}}' > "$tmp/hmgapi.json"
-    elif [ "$4" = stock ]; then echo '{"overrides":{"allow_network":["dl3-stock-ap-aa"]}}' > "$tmp/hmgapi.json"
     else echo '{"overrides":{}}' > "$tmp/hmgapi.json"; fi
     printf 'dl3.setup|DL3 통합 설치|0|application\nusb-handler|USB Handler|1|service\nnemesis.update-monitor|Update Monitor|1|service\n' > "$tmp/packages.db"
     cut -d '|' -f1-4 "$tmp/pkgs" >> "$tmp/packages.db"
@@ -130,7 +129,7 @@ hmg='hmgapi|HMG-API|0|application|1.1.0|\n'
 ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\n'
 ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.1|\n'
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
-cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay|0|application|1.0.2|dl3.carplay.hotspot@>=1.0.1,hmgapi@>=1.0.99.10\n'
+cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.0.99.2|hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa\n'
 home='kr.drive.home|드라이브 홈|0|application|1.0.99.2|\n'
 for size in 1280x456 800x480; do
     adb shell wm size $size
@@ -215,14 +214,14 @@ state 1.17.1 "$hmg" '' no
 shot "install-1-start" "" "설치 시작"
 shot "install-2-lan-ap" started "DL3 Wireless LAN AP 설치"
 state 1.17.1 "$hmg$ap" '' no
-shot "install-3-carplay" started "DL3 Wireless CarPlay 설치"
+shot "install-3-carplay" started "DL3 Wireless CarPlay + AA 설치"
 state 1.17.1 "$hmg$ap$cp" '' no
 shot "install-4-home" started "드라이브 홈 설치"
 state 1.17.1 "$hmg$ap$cp$home" '' no
 shot "install-5-network" started "연결 허용"
 # Built-in Wi-Fi found, maybe there, or not there (Claude, 2026-11-29): which packages the setup puts on.
 # The chip is faked the way Setup.builtInWifi() looks for it: HMG-API's wifi-chip file, or the Broadcom driver only.
-stock='hmgapi.dl3-stock-ap-aa|DL3 Stock AP + AA|0|application|1.0.99.2|hmgapi@>=1.0.99.10\n'
+stock='hmgapi.dl3-stock-ap|DL3 Stock AP|0|application|1.0.99.2|hmgapi@>=1.0.99.10\n'
 driver="/system/wifi/bcmdhd.ko /system/wifi/fw_bcmdhd.bin /system/etc/permissions/com.hkmc.software.wifi.module.xml"   # all three, as HMG-API asks
 feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
 adb shell pm clear kr.dl3.setup >/dev/null
@@ -233,13 +232,15 @@ shot "wifi-found-1-start" "" "순정 Wi-Fi 모듈 있음"
 adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null   # HMG-API's hooks, checked before starting
 adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Wi-Fi 모듈을 찾았습니다.' >/dev/null
 WIFI_PATH=stock
-shot "wifi-found-2-stock" started "DL3 Stock AP + AA 설치"
+shot "wifi-found-2-stock" started "DL3 Stock AP 설치"
 state 1.17.1 "$hmg$stock" '' no
-shot "wifi-found-3-home" started "드라이브 홈 설치"
-state 1.17.1 "$hmg$stock$home" '' no
-shot "wifi-found-4-network" started "연결 허용"
-state 1.17.1 "$hmg$stock$home" '' stock
-shot "wifi-found-5-done" started "설치 완료"
+shot "wifi-found-3-carplay" started "DL3 Wireless CarPlay + AA 설치"
+state 1.17.1 "$hmg$stock$cp" '' no
+shot "wifi-found-4-home" started "드라이브 홈 설치"
+state 1.17.1 "$hmg$stock$cp$home" '' no
+shot "wifi-found-5-network" started "연결 허용"
+state 1.17.1 "$hmg$stock$cp$home" '' yes
+shot "wifi-found-6-done" started "설치 완료"
 adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null
 adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi; for f in $driver; do : > \$f; chmod 644 \$f; done"
 adb shell pm clear kr.dl3.setup >/dev/null
@@ -251,7 +252,7 @@ WIFI_PATH=stock
 # after the restart: the hotspot feature is on, three minutes have passed, and still no chip
 adb shell ": > $feature && chmod 644 $feature"
 until [ "$(adb shell cat /proc/uptime | cut -d. -f1)" -gt 190 ]; do sleep 5; done   # Plan.WIFI_WAIT_SECONDS
-state 1.17.1 "$hmg$stock$home" '' stock
+state 1.17.1 "$hmg$stock$cp$home" '' yes
 shot "wifi-maybe-2-nochip" started "무선랜카드로 설치"
 adb shell "rm $driver $feature"
 adb shell pm clear kr.dl3.setup >/dev/null

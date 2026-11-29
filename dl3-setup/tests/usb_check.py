@@ -108,7 +108,7 @@ echo "    versionName=$name"
     for f in tool.iterdir():
         f.chmod(0o755)
     # every payload package has a folder from install_files, so each is registered too
-    user = ["battery.watchdog", "bluetooth.pan", "dl3.carplay.hotspot", "hmgapi", "hmgapi.dl3-stock-ap-aa",
+    user = ["battery.watchdog", "bluetooth.pan", "dl3.carplay.hotspot", "hmgapi", "hmgapi.dl3-stock-ap",
             "hmgapi.k5-dl3-usb-carplay", "hmgapi.nemesis-shortcut", "kr.drive.home", "local.hkmc.factory82"]
     records = [("usb-handler", "USB Handler", 1), ("nemesis.update-monitor", "Update Monitor", 1),
                ("dl3.setup", "DL3 통합 설치", 0)] + [(i, i, 0) for i in user]

@@ -32,6 +32,16 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 내장 경로: Stock AP + AA, 드라이브 홈, 연결 허용(`dl3-stock-ap-aa`), 다시 시작, 마지막에 ‘내장 Wi-Fi 확인’. 다시 시작 뒤 180초가 지나도 칩이 안 보이고 핫스팟 기능 파일이 있으면 ‘무선랜카드로 설치’(`nochip` 저장) → 동글 경로 첫 단계에서 Stock AP + AA를 제거(preuninstall이 engine remove + apply로 핫스팟 기능을 되돌림)하고 기존 순서대로 설치합니다. 연결 허용은 두 모드 중 이 경로의 것만 남깁니다.
 - 검사: `tests/stock_ap_engine.sh`(rc10 SDK 엔진으로 칩 없음·꺼짐·켜짐 차량에 설치·적용·제거, CI에서 실행), `PlanCheck`의 `stockAp()`.
 
+## beta2: 패키지 분리 (Claude, 2026-11-29)
+
+사용자 결정으로 beta1의 Stock AP + AA를 둘로 나눴습니다. 위 beta1 절의 패키지 이름은 beta1 기준입니다.
+- `hmgapi.dl3-stock-ap`(DL3 Stock AP, NEMESIS 1.0.99.2): 코드 없는 HMG-API 모드. `mod.json`의 `wifi {hotspot, projection}`과 `hmgapi.wifi` 기능만 있고, LAN AP와 다른 핫스팟 패키지를 거부합니다.
+- `hmgapi.k5-dl3-usb-carplay`(DL3 Wireless CarPlay + AA, NEMESIS 1.0.99.2 = 1.1.0-beta.2): 1.0.2의 코드 그대로. 1.0.2가 이미 실행 중에 AP를 고르고(DL3 USB 핫스팟, 없으면 HMG-API `Wifi.projectionAp`) 두 AP의 방화벽 규칙을 갖고 있어 설명·버전·의존성만 바꿨습니다. LAN AP 의존성을 빼고 beta1의 `hmgapi.dl3-stock-ap-aa`를 충돌로 넣었습니다. 같은 id·서명이라 1.0.1·1.0.2를 그 자리에서 업데이트합니다.
+- 부품: `releases/dl3-components-1.1.0-beta.2/`(`tools/stock_ap_component.py`, CarPlay 1.0.1 키). LAN AP는 `releases/dl3-components-1.0.2/` 그대로.
+- 내장 경로: Stock AP, CarPlay + AA, 드라이브 홈, 연결 허용(`k5-dl3-usb-carplay`), 다시 시작, 내장 Wi-Fi 확인. 칩이 없으면 Stock AP만 지우고 LAN AP를 넣습니다(CarPlay + AA·방화벽 유지).
+- 첫 화면: 새 설치는 ‘순정 Wi-Fi 모듈 있음’/‘AX900mini 있음’(`wifi_path` `stock`/`dongle`), 위에 `Module Version`(SDIO vendor:device, 없으면 NONE).
+- beta1 차량: `Setup.read()`가 `wifi_path=stock`을 저장하고, 첫 단계로 `hmgapi.dl3-stock-ap-aa`를 지운 뒤 나눠 설치합니다(다시 시작은 마지막 한 번).
+
 ## 빌드와 검사
 
 ```sh

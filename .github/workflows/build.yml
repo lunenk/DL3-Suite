@@ -88,8 +88,8 @@ jobs:
           name: DL3-signed-Setup-APK
           path: dl3-setup/android/out/DL3Setup.apk
           if-no-files-found: error
-      # Stock AP + AA beta2 (Claude, 2026-11-29): the signed mod with HMG-API rc10's own engine on fake K5 DL3 units
-      - name: Stock AP + AA with the HMG-API rc10 engine
+      # beta2 (Claude, 2026-11-29): the signed Stock AP and CarPlay + AA mods with HMG-API rc10's own engine on fake K5 DL3 units
+      - name: Stock AP and CarPlay + AA with the HMG-API rc10 engine
         run: |
           set -eu
           rel=https://github.com/Open-HMG/HMG-API/releases/download/v1.1.0-rc.10
@@ -101,7 +101,8 @@ jobs:
           SUMS
           mkdir "$RUNNER_TEMP/sdk" && unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/sdk"
           HMGAPI_SDK="$RUNNER_TEMP/sdk" sh dl3-setup/tests/stock_ap_engine.sh \
-            releases/dl3-components-stock-ap-aa-beta2/hmgapi.dl3-stock-ap-aa.zip "$RUNNER_TEMP/rc10.zip"
+            releases/dl3-components-1.1.0-beta.2/hmgapi.dl3-stock-ap.zip \
+            releases/dl3-components-1.1.0-beta.2/hmgapi.k5-dl3-usb-carplay.zip "$RUNNER_TEMP/rc10.zip"
       - name: Assemble and check the USB
         run: |
           set -eu
@@ -125,7 +126,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.1.0-beta.2
-          git commit -m "DL3 setup Stock AP + AA beta2: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
+          git commit -m "DL3 setup beta2: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
           git pull --rebase -X theirs "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4

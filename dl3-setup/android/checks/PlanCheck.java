@@ -137,7 +137,7 @@ public final class PlanCheck {
         f.wifi = Plan.WIFI_UNPOWERED;
         Plan.Screen s = Plan.screen(f);
         eq("driver only: the built-in way", true, Plan.stock(f));
-        eq("driver only: Stock AP + AA first, no extra restart", Plan.STOCK, s.current.pkg);
+        eq("driver only: Stock AP first, no extra restart", Plan.STOCK, s.current.pkg);
         Plan.Screen st = Plan.first(f);
         eq("stock first: start", Plan.A_START, st.current.action);
         eq("stock first: check the hooks", true, st.current.guide.contains("‘Hooks on’"));
@@ -147,14 +147,16 @@ public final class PlanCheck {
         eq("stock first: no unplug notice", false, st.current.guide.contains("AX900mini가 꽂혀 있으면"));
         f.wifi = Plan.WIFI_SEEN;
         s = Plan.screen(f);
-        eq("stock rows", 4, s.steps.size());
-        eq("check row not done before install", Plan.Kind.TODO, s.steps.get(3).kind);
-        eq("stock row", "DL3 Stock AP + AA 1.1.0-beta.2", s.steps.get(0).title);
-        eq("check row last", Plan.WIFI_CHECK, s.steps.get(3).title);
-        eq("stock 1: Stock AP + AA", Plan.STOCK, s.current.pkg);
+        eq("stock rows", 5, s.steps.size());
+        eq("check row not done before install", Plan.Kind.TODO, s.steps.get(4).kind);
+        eq("stock row", "DL3 Stock AP 1.1.0-beta.2", s.steps.get(0).title);
+        eq("CarPlay + AA row second", "DL3 Wireless CarPlay + AA 1.1.0-beta.2", s.steps.get(1).title);
+        eq("check row last", Plan.WIFI_CHECK, s.steps.get(4).title);
+        eq("stock 1: Stock AP", Plan.STOCK, s.current.pkg);
         eq("stock 1: install", Plan.A_INSTALL, s.current.action);
         eq("stock 1: says no dongle needed", true, s.current.guide.contains("무선랜카드(AX900mini)는 필요 없습니다"));
-        eq("stock 1: Android Auto named", true, s.current.guide.contains("Android Auto"));
+        eq("stock 1: makes the AP", true, s.current.guide.contains("AP를 만듭니다"));
+        eq("CarPlay + AA row: Android Auto named", true, s.steps.get(1).guide.contains("Android Auto"));
         eq("stock 1: the dongle way offered", Plan.A_DONGLE, s.altAction);
         f.queueFailed = "5 " + Plan.STOCK;
         eq("stock refused: the error first", Plan.A_RETRY, cur(f).action);
@@ -162,7 +164,7 @@ public final class PlanCheck {
         f.queueFailed = null;
         for (Plan.Step row : s.steps) noDongleWords("stock row " + row.title, row);
         eq("chip seen: says found", true, Plan.first(f).current.guide.contains("내장 Wi-Fi를 찾았습니다"));
-        eq("chip seen: check row not done before install", Plan.Kind.TODO, Plan.screen(f).steps.get(3).kind);
+        eq("chip seen: check row not done before install", Plan.Kind.TODO, Plan.screen(f).steps.get(4).kind);
         for (String old : Plan.OLD_DONGLE) {
             f.pkgs.put(old, "1.0");
             eq("earlier dongle " + old + ": the dongle way", false, Plan.stock(f));
@@ -179,22 +181,25 @@ public final class PlanCheck {
         f.pkgs.put(Plan.STOCK, Plan.STOCK_VER);
         f.stockName = Plan.STOCK_NAME;
         f.rebootFor = Plan.A_INSTALL;
-        eq("stock 2: Drive Home", Plan.HOME, cur(f).pkg);
+        eq("stock 2: CarPlay + AA, no restart in between", Plan.CARPLAY, cur(f).pkg);
         eq("stock 2: no way back once on", null, Plan.screen(f).altAction);
         noDongleWords("stock 2", cur(f));
+        f.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
+        f.carplayDepends = Plan.HMGAPI + "@>=" + Plan.HMGAPI_VER;
+        eq("stock 3: Drive Home", Plan.HOME, cur(f).pkg);
         f.pkgs.put(Plan.HOME, Plan.HOME_VER);
-        eq("stock 3: firewall", Plan.A_NETWORK, cur(f).action);
-        eq("stock 3: for the stock mod", Plan.STOCK_MOD, Plan.networkMod(f));
-        f.allowNetwork = Boolean.TRUE;   // left from the dongle way
-        f.allowStock = Boolean.TRUE;
-        eq("both allowed: still the firewall", Plan.A_NETWORK, cur(f).action);
-        f.allowNetwork = Boolean.FALSE;
+        eq("stock 4: firewall", Plan.A_NETWORK, cur(f).action);
+        eq("stock 4: for CarPlay + AA", Plan.CARPLAY_MOD, Plan.networkMod(f));
+        f.allowNetwork = Boolean.TRUE;
+        f.allowStock = Boolean.TRUE;   // beta1's mod left allowed
+        eq("beta1's mod still allowed: the firewall again", Plan.A_NETWORK, cur(f).action);
+        f.allowStock = Boolean.FALSE;
         f.rebootFor = Plan.A_NETWORK;
         eq("stock 4: restart before the check", Plan.A_REBOOT, cur(f).action);
         eq("stock 4: check the hooks after the restart", true, cur(f).guide.contains("‘Hooks on’"));
         eq("stock 4: come back after 3 minutes", true, cur(f).guide.contains("3분쯤 지난 뒤"));
         noDongleWords("stock 4", cur(f));
-        eq("stock 4: check row not marked", false, Plan.isAt(Plan.screen(f).steps.get(3), cur(f)));
+        eq("stock 4: check row not marked", false, Plan.isAt(Plan.screen(f).steps.get(4), cur(f)));
 
         f.rebootFor = null;
         f.wifiOn = true;
@@ -222,7 +227,11 @@ public final class PlanCheck {
         // removal on the built-in way: Stock AP + AA, then Drive Home, then the firewall
         eq("stock removable", Plan.A_REMOVE, Plan.first(f).altAction);
         eq("remove stock first", Plan.STOCK, Plan.removal(f).current.pkg);
-        eq("remove stock says Android Auto", true, Plan.removal(f).current.guide.contains("Android Auto"));
+        eq("remove stock says the AP goes off", true, Plan.removal(f).current.guide.contains("AP가 꺼집니다"));
+        f.pkgs.remove(Plan.STOCK);
+        eq("remove: CarPlay + AA next", Plan.CARPLAY, Plan.removal(f).current.pkg);
+        eq("remove CarPlay + AA says Android Auto", true, Plan.removal(f).current.guide.contains("Android Auto"));
+        f.pkgs.put(Plan.STOCK, Plan.STOCK_VER);
         Plan.Facts r = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOME, Plan.HOME_VER);
         r.wifi = Plan.WIFI_SEEN;
         r.allowStock = Boolean.TRUE;
@@ -246,13 +255,8 @@ public final class PlanCheck {
         eq("no chip 2: no way back", null, Plan.screen(f).altAction);
         notice("no chip 2", cur(f));
         f.pkgs.put(Plan.HOTSPOT, Plan.HOTSPOT_VER);
-        f.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
-        eq("no chip: firewall while the stock mod is still allowed", Plan.A_NETWORK, cur(f).action);
-        eq("no chip: for the dongle mod", Plan.CARPLAY_MOD, Plan.networkMod(f));
-        f.allowNetwork = Boolean.TRUE;
-        f.allowStock = Boolean.FALSE;
-        f.rebootFor = Plan.A_NETWORK;
-        eq("no chip: restart", Plan.A_REBOOT, cur(f).action);
+        eq("no chip: CarPlay + AA and its firewall stay, restart", Plan.A_REBOOT, cur(f).action);
+        eq("no chip: the same mod", Plan.CARPLAY_MOD, Plan.networkMod(f));
         eq("dongle packages keep the dongle way", false, Plan.stock(f));
         f.wifiPath = null;
         eq("... even with the choice gone", false, Plan.stock(f));
@@ -271,14 +275,43 @@ public final class PlanCheck {
         f = unit("1.17.1", "hmgapi", "1.1.0", "hmgapi.wireless-carplay-aa", "2.2.0");
         f.wifiPath = Plan.PATH_STOCK;
         f.wifi = Plan.WIFI_SEEN;
-        eq("upstream CarPlay blocks the stock way", Plan.Kind.BLOCKED, cur(f).kind);
+        eq("upstream CarPlay blocks CarPlay + AA on the stock way", Plan.Kind.BLOCKED, Plan.screen(f).steps.get(1).kind);
         noDongleWords("stock conflict", cur(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.STOCK, "1.0.99.3");
         f.wifiPath = null;
         f.stockName = Plan.STOCK_NAME;
-        protectedPackage("future Stock AP + AA", f);
+        protectedPackage("future Stock AP", f);
 
+        // beta1's Stock AP + AA: off first, then Stock AP and CarPlay + AA, one restart at the end
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.OLD_STOCK, "1.0.99.1", Plan.HOME, "1.0.99.1");
+        f.wifiPath = Plan.PATH_STOCK;   // Setup saves it while beta1's package is on
+        f.wifi = Plan.WIFI_SEEN;
+        f.allowStock = Boolean.TRUE;
+        f.homeName = Plan.HOME_NAME;
+        eq("beta1: not asked", false, Plan.choosing(f));
+        eq("beta1: built-in way", true, Plan.stock(f));
+        eq("beta1 1: take the old package off", Plan.OLD_STOCK, cur(f).pkg);
+        eq("beta1 1: uninstall", Plan.A_UNINSTALL, cur(f).action);
+        eq("beta1 1: no dongle offer", null, Plan.screen(f).altAction);
+        f.pkgs.remove(Plan.OLD_STOCK);
+        f.rebootFor = Plan.A_UNINSTALL;
+        eq("beta1 2: Stock AP right after", Plan.STOCK, cur(f).pkg);
+        f.pkgs.put(Plan.STOCK, Plan.STOCK_VER);
+        f.stockName = Plan.STOCK_NAME;
+        eq("beta1 3: CarPlay + AA", Plan.CARPLAY, cur(f).pkg);
+        f.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
+        eq("beta1 3: beta1's Home is updated", Plan.HOME, cur(f).pkg);
+        f.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
+        f.pkgs.put(Plan.HOME, Plan.HOME_VER);
+        eq("beta1 4: firewall moves to CarPlay + AA", Plan.A_NETWORK, cur(f).action);
+        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.OLD_STOCK, "1.0.99.1");
+        f.wifiPath = Plan.PATH_NOCHIP;
+        eq("beta1 on the dongle way: old package off first", Plan.OLD_STOCK, cur(f).pkg);
+        eq("beta1 removal: its row", Plan.OLD_STOCK, Plan.removal(f).current.pkg);
         Plan.Facts q = unit("1.17.1");
+        Plan.readQueue(q, 0, "6 failed uninstall " + Plan.OLD_STOCK + " rc=1 unclean=0\n");
+        eq("beta1 queue failure is ours", "6 " + Plan.OLD_STOCK, q.queueFailed);
+        q = unit("1.17.1");
         Plan.readQueue(q, 0, "5 failed install " + Plan.STOCK + " rc=1 unclean=0\n");
         eq("stock queue failure is ours", "5 " + Plan.STOCK, q.queueFailed);
         String info = "id=" + Plan.STOCK + "\nname=" + Plan.STOCK_NAME + "\npackage-version=1.0.99.1\ninstalled=1\n";
@@ -311,11 +344,11 @@ public final class PlanCheck {
         eq("wrong metadata", null, Plan.installedVersion(meta, "kr.drive.home", 0, info));
         eq("version unreadable", null, Plan.installedVersion(meta, "hmgapi", 0, info.replace("1.0.99.10", "?")));
         eq("info command failed", null, Plan.installedVersion(meta, "hmgapi", 1, info));
-        String descriptor = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=1.0.2\nname="
+        String descriptor = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=" + Plan.CARPLAY_VER + "\nname="
                 + Plan.CARPLAY_NAME + "\ndepends=" + meta.carplayDepends + "\n";
         meta.carplayName = meta.carplayDepends = null;
         eq("current descriptor version", Plan.CARPLAY_VER, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor));
-        eq("installed descriptor name", "DL3 Wireless CarPlay", meta.carplayName);
+        eq("installed descriptor name", "DL3 Wireless CarPlay + AA", meta.carplayName);
         eq("installed descriptor dependencies", true, meta.carplayDepends.contains("dl3.carplay.hotspot@>=1.0.1"));
         eq("ambiguous name", null, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor + "name=extra\n"));
         eq("ambiguous dependencies", null, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor + "depends=extra\n"));
@@ -379,7 +412,7 @@ public final class PlanCheck {
         f.pkgs.put(Plan.HOTSPOT, Plan.HOTSPOT_VER);
         f.rebootFor = Plan.A_INSTALL;
         eq("2: CarPlay", Plan.CARPLAY, cur(f).pkg);
-        eq("CarPlay function and caution", true, cur(f).guide.contains("계기판에서 길안내") && cur(f).guide.contains("주차한 뒤"));
+        eq("CarPlay function and caution", true, cur(f).guide.contains("계기판에 다음 회전 안내") && cur(f).guide.contains("주차한 뒤"));
         f.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
         eq("3: Drive Home", Plan.HOME, cur(f).pkg);
         eq("home function and caution", true, cur(f).guide.contains("현재 재생 중인 곡") && cur(f).guide.contains("주차한 뒤"));
@@ -479,7 +512,7 @@ public final class PlanCheck {
 
         // which rows the right side is about
         Plan.Screen sc = Plan.screen(unit("1.17.1", Plan.HMGAPI, Plan.HMGAPI_VER, Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "2.1.0"));
-        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay 1.0.2", marked(sc));
+        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay + AA 1.1.0-beta.2", marked(sc));
         sc = Plan.screen(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("install marks one package", 1, count(sc));
 
@@ -526,17 +559,20 @@ public final class PlanCheck {
             eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.1.0-beta.2", Plan.updates(f));
             eq("home " + v + " update row", "드라이브 홈 1.1.0-beta.2 업데이트", cur(f).title);
         }
-        // CarPlay 1.0.1 (hmgapi@>=1.0.99.10, the same signer) is updated in place to 1.0.2 for HMG-API 1.1.0.
-        f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
-        f.carplayDepends = Plan.HOTSPOT + "@>=1.0.1,hmgapi@>=1.0.99.10,!wireless.projection";
-        eq("CarPlay 1.0.1 update row", "DL3 Wireless CarPlay 1.0.2 업데이트", cur(f).title);
-        eq("CarPlay 1.0.1 update button", "DL3 Wireless CarPlay 업데이트", cur(f).button);
-        eq("CarPlay 1.0.1 update says from what", true, cur(f).guide.contains("현재 버전 1.0.1에서 1.0.2 버전으로"));
-        eq("CarPlay 1.0.1 listed", "DL3 Wireless CarPlay 1.0.1 → 1.0.2", Plan.updates(f));
+        // CarPlay 1.0.1 and 1.0.2 (hmgapi@>=1.0.99.10, the same signer) are updated in place to CarPlay + AA.
+        for (String v : new String[]{"1.0.2", "1.0.1"}) {
+            f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, v, Plan.HOME, Plan.HOME_VER);
+            f.carplayName = Plan.CARPLAY_NAME_102;
+            f.carplayDepends = Plan.HOTSPOT + "@>=1.0.1,hmgapi@>=1.0.99.10,!wireless.projection";
+            eq("CarPlay " + v + " update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.2 업데이트", cur(f).title);
+            eq("CarPlay " + v + " update button", "DL3 Wireless CarPlay + AA 업데이트", cur(f).button);
+            eq("CarPlay " + v + " update says from what", true, cur(f).guide.contains("현재 버전 " + v + "에서 1.1.0-beta.2 버전으로"));
+            eq("CarPlay " + v + " listed", "DL3 Wireless CarPlay " + v + " → DL3 Wireless CarPlay + AA 1.1.0-beta.2", Plan.updates(f));
+        }
         f.pkgs.put(Plan.HOME, "1.0.2");
         f.hotspotName = Plan.OLD_HOTSPOT;
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
-        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → 1.0.2\n드라이브 홈 1.0.2 → 1.1.0-beta.2", Plan.updates(f));
+        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.2\n드라이브 홈 1.0.2 → 1.1.0-beta.2", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
         f.carplayName = Plan.OLD_CARPLAY;
         eq("1.0.1 under another name: not updated", null, Plan.updates(f));
@@ -549,7 +585,7 @@ public final class PlanCheck {
         st = Plan.first(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.0.1", st.steps.get(0).title);
-        eq("CarPlay label", "DL3 Wireless CarPlay 1.0.2", st.steps.get(1).title);
+        eq("CarPlay label", "DL3 Wireless CarPlay + AA 1.1.0-beta.2", st.steps.get(1).title);
         eq("Drive Home label", "드라이브 홈 1.1.0-beta.2", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));

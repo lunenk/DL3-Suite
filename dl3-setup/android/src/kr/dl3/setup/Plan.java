@@ -17,10 +17,14 @@ final class Plan {
     static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0";   // 1.0.99.10 is 1.1.0-rc.10, the same code as 1.1.0
     static final String NEMESIS_MIN = "1.17.1";
     static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
-    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.2", CARPLAY_NAME = "DL3 Wireless CarPlay", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    // beta2 (user decision, 2026-11-29): one CarPlay + AA package for both APs, 1.0.99.2 = 1.1.0-beta.2
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.2", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
     static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.2", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.2
-    // Stock AP + AA beta1 (Claude, 2026-11-29): CarPlay 1.0.2's code on the built-in Wi-Fi, for cars that have it
-    static final String STOCK = "hmgapi.dl3-stock-ap-aa", STOCK_VER = "1.0.99.2", STOCK_NAME = "DL3 Stock AP + AA", STOCK_MOD = "dl3-stock-ap-aa";
+    // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
+    static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
+    // beta1's Stock AP + AA (CarPlay's code on the built-in Wi-Fi in one package): taken off for the two above
+    static final String OLD_STOCK = "hmgapi.dl3-stock-ap-aa", OLD_STOCK_NAME = "DL3 Stock AP + AA", OLD_STOCK_MOD = "dl3-stock-ap-aa";
 
     static final String OLD_HOTSPOT = "DL3 USB Wi-Fi Hotspot";
     static final String OLD_CARPLAY = "DL3 NEMESIS Wireless CarPlay + TBT";
@@ -29,10 +33,8 @@ final class Plan {
     // the "!id" items of each bundled package's depends=
     static final String[] HOTSPOT_CONFLICTS = {"usbwifi.hotspot", "jmk-wifi", "korea.projection", "k5dl3.usbap.sync", "stock.hotspot"};
     static final String[] CARPLAY_CONFLICTS = {"wireless.projection", "projection.tbt", "enhanced.projection",
-            "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt"};
-    static final String[] STOCK_CONFLICTS = {"wireless.projection", "projection.tbt", "enhanced.projection",
-            "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt", "dl3.carplay.hotspot", "hmgapi.k5-dl3-usb-carplay",
-            "usbwifi.hotspot", "jmk-wifi", "korea.projection", "k5dl3.usbap.sync", "stock.hotspot"};   // beta2: every other hotspot too
+            "hmgapi.wireless-carplay-aa", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt", "hmgapi.dl3-stock-ap-aa"};
+    static final String[] STOCK_CONFLICTS = {"dl3.carplay.hotspot", "usbwifi.hotspot", "jmk-wifi", "korea.projection", "k5dl3.usbap.sync", "stock.hotspot"};
     // beta2 (Claude, 2026-11-29): earlier USB dongle packages; a car with one of them is an existing dongle user
     static final String[] OLD_DONGLE = {"usbwifi.hotspot", "k5dl3.usbap.sync", "hmgapi.k5-dl3-wireless-carplay", "hmgapi.k5-dl3-tbt"};
 
@@ -77,7 +79,7 @@ final class Plan {
         Map<String, String> pkgs;                            // null if registration, directories or required versions could not be verified
         String hotspotName, carplayName, carplayDepends, homeName, stockName;
         Boolean allowNetwork;                               // hmgapi.json lists the dongle CarPlay mod; null = couldn't read it
-        Boolean allowStock;                                 // ... the Stock AP + AA mod
+        Boolean allowStock;                                 // ... beta1's Stock AP + AA mod (left from before)
         String wifi;                                        // WIFI_SEEN, WIFI_UNPOWERED, or null: no built-in Wi-Fi driver
         String wifiModule;                                  // the chip on SDIO, "<vendor>:<device>" in hex, or null
         boolean wifiOn;                                     // the hotspot feature file is there (HMG-API's, which powers the chip)
@@ -143,10 +145,9 @@ final class Plan {
         // HMG-API 1.1.0 (or 1.1.0-rc.10) and NEMESIS 1.17.1 are prerequisites the owner installs: not steps here (see first())
         String hs = f.pkgs.get(HOTSPOT), cp = f.pkgs.get(CARPLAY), t, c;
 
-        // Stock AP + AA is there but this car goes the dongle way: take it off first (its depends refuses the dongle packages)
-        if (f.pkgs.containsKey(STOCK)) s.steps.add(new Step(STOCK_NAME + " 제거", Kind.TODO, numbered(1,
-                "‘내장 Wi-Fi 패키지 제거’를 눌러 주세요.\n무선랜카드(AX900mini)로 설치하려면 내장 Wi-Fi용 패키지를 먼저 지워야 합니다."),
-                A_UNINSTALL, "내장 Wi-Fi 패키지 제거", STOCK));
+        // the built-in Wi-Fi package is there but this car goes the dongle way: take it off first (it refuses the LAN AP)
+        Step off = stockOff(f);
+        if (off != null) s.steps.add(off);
 
         t = HOTSPOT_NAME + " " + HOTSPOT_VER;
         c = installed(f, HOTSPOT_CONFLICTS);
@@ -156,23 +157,13 @@ final class Plan {
         else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다.",
                 HOTSPOT_NAME, HOTSPOT, WARNING));
 
-        t = CARPLAY_NAME + " " + CARPLAY_VER;
-        c = installed(f, CARPLAY_CONFLICTS);
-        Step carplay;
-        if (currentCarplay(f)) carplay = done(t);
-        else if (cp != null && legacyCarplay(f)) {
-            carplay = blocked(t, WARNING, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
-                    + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
-        } else if (cp != null && currentSignerCarplay(f)) carplay = put(t, cp, CARPLAY_VER, "업스트림 2.2.0 정식판 기준으로 바뀝니다. 기능은 같습니다.", CARPLAY_NAME, CARPLAY, WARNING);
-        else if (cp != null) carplay = unsupported(t, cp, WARNING);
-        else if (c != null) carplay = blocked(t, WARNING, removeGuide(c));
-        else carplay = put(t, null, CARPLAY_VER, "아이폰을 무선으로 연결하고 계기판에서 길안내를 볼 수 있습니다.\n처음 연결할 때는 안전한 곳에 주차한 뒤 아이폰의 Wi-Fi와 Bluetooth를 켜 주세요.", CARPLAY_NAME, CARPLAY, WARNING);
+        Step carplay = carplayRow(f, WARNING);
         s.steps.add(carplay);
 
         s.steps.add(home(f, WARNING));
 
         t = FIREWALL;
-        if (allowed(f.allowNetwork, f.allowStock)) s.steps.add(done(t));
+        if (allowed(f)) s.steps.add(done(t));
         else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘연결 허용’을 눌러 주세요.\n이제 무선 CarPlay가 차량용 Wi-Fi를 쓸 수 있습니다."), A_NETWORK, "연결 허용"));
 
         if (!ready(f)) s.current = missing(f);
@@ -180,7 +171,7 @@ final class Plan {
             s.current = pick(f, s.steps, false, false);
             if (f.queueFailed == null) {
                 // The old CarPlay depends on the old AP and has a different HMG author.
-                if (cp != null && carplay.kind == Kind.BLOCKED) s.current = carplay;
+                if (cp != null && carplay.kind == Kind.BLOCKED && off == null) s.current = carplay;
                 for (Step row : s.steps) {
                     if (row.kind == Kind.BLOCKED && A_NONE.equals(row.action)) {
                         s.current = row;
@@ -199,14 +190,15 @@ final class Plan {
 
     /** True for the built-in Wi-Fi way: the owner chose it (or an earlier beta put Stock AP + AA on), and no dongle package is there. */
     static boolean stock(Facts f) {
-        if (f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(CARPLAY) || installed(f, OLD_DONGLE) != null) return false;
-        if (f.wifiPath == null) return f.pkgs.containsKey(STOCK);
-        return PATH_STOCK.equals(f.wifiPath) && (f.pkgs.containsKey(STOCK) || f.wifi != null);
+        if (f.pkgs.containsKey(HOTSPOT) || installed(f, OLD_DONGLE) != null) return false;
+        boolean on = f.pkgs.containsKey(STOCK) || f.pkgs.containsKey(OLD_STOCK);
+        if (f.wifiPath == null) return on;
+        return PATH_STOCK.equals(f.wifiPath) && (on || f.wifi != null);
     }
 
     /** A new install: nothing of ours or of the old dongle packages, and no choice saved yet. */
     static boolean choosing(Facts f) {
-        return f.wifiPath == null && !f.pkgs.containsKey(STOCK) && !f.pkgs.containsKey(HOTSPOT) && !f.pkgs.containsKey(CARPLAY)
+        return f.wifiPath == null && !f.pkgs.containsKey(STOCK) && !f.pkgs.containsKey(OLD_STOCK) && !f.pkgs.containsKey(HOTSPOT) && !f.pkgs.containsKey(CARPLAY)
                 && installed(f, OLD_DONGLE) == null;
     }
 
@@ -244,28 +236,56 @@ final class Plan {
         return s;
     }
 
-    /** The mod whose CarPlay port the firewall step opens on this car. */
+    /** The mod whose CarPlay port the firewall step opens: CarPlay + AA on both ways. */
     static String networkMod(Facts f) {
-        return stock(f) ? STOCK_MOD : CARPLAY_MOD;
+        return CARPLAY_MOD;
     }
 
-    /** The firewall step is done when this way's mod is allowed and the other's isn't (left from before a switch). */
-    private static boolean allowed(Boolean mine, Boolean other) {
-        return Boolean.TRUE.equals(mine) && !Boolean.TRUE.equals(other);
+    /** The firewall step is done when CarPlay + AA is allowed and beta1's Stock AP + AA isn't (left from before). */
+    private static boolean allowed(Facts f) {
+        return Boolean.TRUE.equals(f.allowNetwork) && !Boolean.TRUE.equals(f.allowStock);
     }
 
-    /** The built-in Wi-Fi: Stock AP + AA, Drive Home, the firewall, a restart, then a look for the chip. */
+    /** The row that takes the built-in Wi-Fi package off (beta1's first), or null when none is there. */
+    private static Step stockOff(Facts f) {
+        String id = f.pkgs.containsKey(OLD_STOCK) ? OLD_STOCK : f.pkgs.containsKey(STOCK) ? STOCK : null;
+        if (id == null) return null;
+        return new Step((OLD_STOCK.equals(id) ? OLD_STOCK_NAME : STOCK_NAME) + " 제거", Kind.TODO, numbered(1,
+                "‘내장 Wi-Fi 패키지 제거’를 눌러 주세요.\n무선랜카드(AX900mini)로 설치하려면 내장 Wi-Fi용 패키지를 먼저 지워야 합니다."),
+                A_UNINSTALL, "내장 Wi-Fi 패키지 제거", id);
+    }
+
+    /** DL3 Wireless CarPlay + AA, the same package on both ways. */
+    private static Step carplayRow(Facts f, String warning) {
+        String cp = f.pkgs.get(CARPLAY), t = CARPLAY_NAME + " " + shown(CARPLAY_VER), c = installed(f, CARPLAY_CONFLICTS);
+        if (currentCarplay(f)) return done(t);
+        if (cp != null && legacyCarplay(f)) return blocked(t, warning, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
+                + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
+        if (cp != null && currentSignerCarplay(f)) return put(t, cp, CARPLAY_VER,
+                "무선 Android Auto가 함께 들어간 시험판으로 바뀝니다. CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
+        if (cp != null) return unsupported(t, cp, warning);
+        if (c != null && !OLD_STOCK.equals(c)) return blocked(t, warning, removeGuide(c));
+        return put(t, null, CARPLAY_VER, "아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 연결합니다.\n"
+                + "CarPlay 길안내 중에는 계기판에 다음 회전 안내가 나옵니다.\n처음 연결할 때는 안전한 곳에 주차한 뒤 폰의 Wi-Fi와 Bluetooth를 켜 주세요.",
+                CARPLAY_NAME, CARPLAY, warning);
+    }
+
+    /** The built-in Wi-Fi: (beta1's package off,) Stock AP, CarPlay + AA, Drive Home, the firewall, a restart, then a look for the chip. */
     private static Screen stockScreen(Facts f) {
         Screen s = new Screen();
         String st = f.pkgs.get(STOCK), c = installed(f, STOCK_CONFLICTS), t = STOCK_NAME + " " + shown(STOCK_VER);
 
+        if (f.pkgs.containsKey(OLD_STOCK)) s.steps.add(new Step(OLD_STOCK_NAME + " 제거", Kind.TODO, numbered(1,
+                "‘이전 시험판 제거’를 눌러 주세요.\nbeta1의 DL3 Stock AP + AA를 지우고 DL3 Stock AP와 DL3 Wireless CarPlay + AA로 나눠 설치합니다.\n"
+                + "다시 시작은 설치가 모두 끝난 뒤 한 번만 하면 됩니다."), A_UNINSTALL, "이전 시험판 제거", OLD_STOCK));
         if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) s.steps.add(done(t));
         else if (st != null) s.steps.add(unsupported(t, st, STOCK_WARNING));
         else if (c != null) s.steps.add(blocked(t, STOCK_WARNING, removeGuide(c)));
-        else s.steps.add(put(t, null, STOCK_VER, "차량 내장 Wi-Fi로 아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 연결합니다.\n"
-                + "CarPlay 길안내 중에는 계기판에 다음 회전 안내가 나옵니다.\n무선랜카드(AX900mini)는 필요 없습니다.", STOCK_NAME, STOCK, STOCK_WARNING));
+        else s.steps.add(put(t, null, STOCK_VER, "차량 내장 Wi-Fi를 켜서 폰이 연결할 AP를 만듭니다.\n무선랜카드(AX900mini)는 필요 없습니다.",
+                STOCK_NAME, STOCK, STOCK_WARNING));
+        s.steps.add(carplayRow(f, STOCK_WARNING));
         s.steps.add(home(f, STOCK_WARNING));
-        if (allowed(f.allowStock, f.allowNetwork)) s.steps.add(done(FIREWALL));
+        if (allowed(f)) s.steps.add(done(FIREWALL));
         else s.steps.add(new Step(FIREWALL, Kind.TODO, numbered(1, "‘연결 허용’을 눌러 주세요.\n이제 무선 CarPlay와 Android Auto가 차량 내장 Wi-Fi를 쓸 수 있습니다."), A_NETWORK, "연결 허용"));
         Step check;
         if (st == null) check = new Step(WIFI_CHECK, Kind.TODO, "설치와 다시 시작이 끝난 뒤 내장 Wi-Fi를 확인합니다.", A_REFRESH, "다시 확인");
@@ -286,9 +306,14 @@ final class Plan {
         }
         // the chip is looked for only after the restart that turns it on
         s.current = pick(f, f.rebootFor != null ? s.steps.subList(0, s.steps.size() - 1) : s.steps, false, true);
-        if (f.queueFailed == null && s.steps.get(0).kind == Kind.BLOCKED && A_NONE.equals(s.steps.get(0).action)) s.current = s.steps.get(0);
+        if (f.queueFailed == null) for (Step row : s.steps) {
+            if (row.kind == Kind.BLOCKED && A_NONE.equals(row.action)) {
+                s.current = row;
+                break;
+            }
+        }
         // before Stock AP + AA is on, and while the chip is awaited, the owner can still take the dongle way
-        boolean before = s.current.kind == Kind.TODO && f.pkgs.get(STOCK) == null;
+        boolean before = s.current.kind == Kind.TODO && f.pkgs.get(STOCK) == null && f.pkgs.get(OLD_STOCK) == null;
         // HMG-API refused Stock AP + AA (no Wi-Fi on this car): the job output shows why, the dongle is the way on
         if (f.queueFailed != null && f.queueFailed.endsWith(" " + STOCK)) before = true;
         if (before || A_REFRESH.equals(s.current.action) && WIFI_CHECK.equals(s.current.title)) {
@@ -320,8 +345,7 @@ final class Plan {
     }
 
     private static boolean currentCarplay(Facts f) {
-        return CARPLAY_VER.equals(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
-                && hasDependency(f, HOTSPOT + "@>=" + HOTSPOT_VER) && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
+        return CARPLAY_VER.equals(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName) && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
     }
 
     private static boolean hasDependency(Facts f, String token) {
@@ -338,9 +362,9 @@ final class Plan {
                 "1.5.3", "1.9", "1.9.1", "1.98.1", "1.98.2", "1.98.3", "2.0.0").contains(version);
     }
 
-    /** 1.0.1 (upstream 2.2.0-rc.9) has the same signer as 1.0.2 (2.2.0): NEMESIS updates it in place (Claude, 1.0.3). */
+    /** 1.0.1 and 1.0.2 have the same signer as CarPlay + AA: NEMESIS updates them in place (Claude, 1.0.3, beta2). */
     private static boolean currentSignerCarplay(Facts f) {
-        return CARPLAY_NAME.equals(f.carplayName) && "1.0.1".equals(f.pkgs.get(CARPLAY))
+        return CARPLAY_NAME_102.equals(f.carplayName) && Arrays.asList("1.0.1", "1.0.2").contains(f.pkgs.get(CARPLAY))
                 && hasDependency(f, HOTSPOT + "@>=1.0.1") && hasDependency(f, HMGAPI + "@>=1.0.99.10");
     }
 
@@ -350,7 +374,7 @@ final class Plan {
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1").contains(f.pkgs.get(HOME));
     }
 
     private static Step unsupported(String title, String installedVersion, String warning) {
@@ -362,7 +386,7 @@ final class Plan {
         List<String> updates = new ArrayList<String>();
         if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + HOTSPOT_VER);
         String home = f.pkgs.get(HOME);
-        if (currentSignerCarplay(f)) updates.add(CARPLAY_NAME + " " + f.pkgs.get(CARPLAY) + " → " + CARPLAY_VER);
+        if (currentSignerCarplay(f)) updates.add(CARPLAY_NAME_102 + " " + f.pkgs.get(CARPLAY) + " → " + CARPLAY_NAME + " " + shown(CARPLAY_VER));
         if (legacyHome(f)) updates.add("드라이브 홈 " + home + " → " + shown(HOME_VER));
         if (updates.isEmpty()) return null;
         StringBuilder text = new StringBuilder();
@@ -383,15 +407,16 @@ final class Plan {
         if (installed.current.kind == Kind.BLOCKED && !A_RETRY.equals(installed.current.action)) return installed;
 
         String t;
-        if (stock(f) || f.pkgs.containsKey(STOCK)) {
-            t = STOCK_NAME + " 제거";
-            if (!f.pkgs.containsKey(STOCK)) s.steps.add(done(t));
-            else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘내장 Wi-Fi 패키지 제거’를 눌러 주세요.\n내장 Wi-Fi로 쓰던 무선 CarPlay와 Android Auto, 계기판 길안내가 꺼집니다."),
-                    A_UNINSTALL, "내장 Wi-Fi 패키지 제거", STOCK));
+        for (String id : new String[]{OLD_STOCK, STOCK}) {
+            if (!f.pkgs.containsKey(id)) continue;
+            s.steps.add(new Step((OLD_STOCK.equals(id) ? OLD_STOCK_NAME : STOCK_NAME) + " 제거", Kind.TODO,
+                    numbered(1, "‘내장 Wi-Fi 패키지 제거’를 눌러 주세요.\n차량 내장 Wi-Fi로 만든 AP가 꺼집니다."),
+                    A_UNINSTALL, "내장 Wi-Fi 패키지 제거", id));
         }
+        if (stock(f) && !f.pkgs.containsKey(STOCK) && !f.pkgs.containsKey(OLD_STOCK)) s.steps.add(done(STOCK_NAME + " 제거"));
         t = CARPLAY_NAME + " 제거";
         if (!f.pkgs.containsKey(CARPLAY)) s.steps.add(done(t));
-        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘CarPlay 제거’를 눌러 주세요.\n이 모드의 무선 CarPlay와 계기판 길안내가 꺼집니다."),
+        else s.steps.add(new Step(t, Kind.TODO, numbered(1, "‘CarPlay 제거’를 눌러 주세요.\n무선 CarPlay와 Android Auto, 계기판 길안내가 꺼집니다."),
                 A_UNINSTALL, "CarPlay 제거", CARPLAY));
         t = HOTSPOT_NAME + " 제거";
         if (!f.pkgs.containsKey(HOTSPOT)) s.steps.add(done(t));
@@ -410,7 +435,7 @@ final class Plan {
 
     /** True when something of this setup is on the unit, so there is something to remove. */
     static boolean removable(Facts f) {
-        return f.pkgs.containsKey(CARPLAY) || f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(HOME) || f.pkgs.containsKey(STOCK)
+        return f.pkgs.containsKey(CARPLAY) || f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(HOME) || f.pkgs.containsKey(STOCK) || f.pkgs.containsKey(OLD_STOCK)
                 || Boolean.TRUE.equals(f.allowNetwork) || Boolean.TRUE.equals(f.allowStock);
     }
 
@@ -632,6 +657,6 @@ final class Plan {
     }
 
     private static boolean ours(String id) {
-        return id.equals(HOTSPOT) || id.equals(CARPLAY) || id.equals(HOME) || id.equals(STOCK);
+        return id.equals(HOTSPOT) || id.equals(CARPLAY) || id.equals(HOME) || id.equals(STOCK) || id.equals(OLD_STOCK);
     }
 }

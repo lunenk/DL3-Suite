@@ -30,7 +30,7 @@ fi
 
 [ "$1" = --requirements-only ] && exit 0
 
-for f in dl3.carplay.hotspot.zip hmgapi.k5-dl3-usb-carplay.zip hmgapi.dl3-stock-ap-aa.zip kr.drive.home.zip; do
+for f in dl3.carplay.hotspot.zip hmgapi.k5-dl3-usb-carplay.zip hmgapi.dl3-stock-ap.zip kr.drive.home.zip; do
     [ -f "payload/$f" ] || { echo "설치 파일($f)을 찾을 수 없습니다.
 1. USB에 압축을 다시 풀어 주세요."; exit 1; }
 done

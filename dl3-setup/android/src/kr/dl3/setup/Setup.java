@@ -208,7 +208,7 @@ public class Setup extends Activity {
         boolean choice = Plan.CHOOSE.equals(cur.title) && screen.altLabel != null;
         if (choice != secondaryFilled) Ui.style(this, secondary, secondaryFilled = choice);
         if (screen.altLabel != null) setButton(secondary, screen.altLabel, screen.altAction);
-        else setButton(secondary, manager ? "매니저" : null, Plan.A_MANAGER);
+        else setButton(secondary, manager ? "NEMESIS 매니저로 돌아가기" : null, Plan.A_MANAGER);
         if (cur.kind == Plan.Kind.BUSY && resumed) main.postDelayed(poll, 2000);
     }
 
@@ -279,12 +279,17 @@ public class Setup extends Activity {
         f.pkgs = Nemesis.installedPackages(f);
         String settings = readSettings();
         f.allowNetwork = allowNetwork(settings, Plan.CARPLAY_MOD);
-        f.allowStock = allowNetwork(settings, Plan.STOCK_MOD);
+        f.allowStock = allowNetwork(settings, Plan.OLD_STOCK_MOD);
         f.wifi = builtInWifi();
         f.wifiModule = sdioModule();
         f.wifiOn = new File(HOTSPOT_FEATURE).exists();
         f.uptime = SystemClock.elapsedRealtime() / 1000L;
         f.wifiPath = prefs.getString("wifi_path", null);
+        // beta1's Stock AP + AA comes off first: remember the built-in way past that step
+        if (f.wifiPath == null && f.pkgs.containsKey(Plan.OLD_STOCK)) {
+            f.wifiPath = Plan.PATH_STOCK;
+            prefs.edit().putString("wifi_path", f.wifiPath).commit();
+        }
         String why = prefs.getString("reboot_for", null);
         if (why != null && bootId().equals(prefs.getString("reboot_boot", ""))) f.rebootFor = why;
         return f;
@@ -503,7 +508,7 @@ public class Setup extends Activity {
             JSONArray b = new JSONArray();
             for (int i = 0; i < a.length(); i++) {
                 String id = a.optString(i);
-                if (!Plan.CARPLAY_MOD.equals(id) && !Plan.STOCK_MOD.equals(id)) b.put(a.get(i));
+                if (!Plan.CARPLAY_MOD.equals(id) && !Plan.OLD_STOCK_MOD.equals(id)) b.put(a.get(i));
             }
             if (on) b.put(mod);
             ov.put("allow_network", b);
