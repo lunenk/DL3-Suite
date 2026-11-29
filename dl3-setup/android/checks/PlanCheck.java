@@ -105,9 +105,6 @@ public final class PlanCheck {
         n.wifiPath = null;
         n.wifi = Plan.WIFI_SEEN;
         n.wifiModule = "02d0:4339";
-        n.wifiFirmware = "6.37.39.12 (4339a0)";
-        n.wifiDriver = "DHD_REL_1_141_67";
-        n.wifiNvram = "B217A-NVRAM-181004-L_2101";
         Plan.Screen c = Plan.first(n);
         eq("choice: asked first", Plan.CHOOSE, c.current.title);
         eq("choice: one row", 1, c.steps.size());
@@ -115,14 +112,12 @@ public final class PlanCheck {
         eq("choice: dongle button", Plan.A_DONGLE, c.altAction);
         eq("choice: same while installing", Plan.CHOOSE, cur(n).title);
         eq("choice: hooks", true, c.current.guide.contains("‘Hooks on’"));
-        eq("choice: module shown", true, c.current.guide.contains("DHD Driver version: DHD_REL_1_141_67\nF/W version: 6.37.39.12 (4339a0)\nModule Version: 02d0:4339 (Broadcom)\nNVRAM version: B217A-NVRAM-181004-L_2101\nWi-Fi 모듈을 찾았습니다."));
+        eq("choice: module shown", true, c.current.guide.contains("Module Version: 02d0:4339 (Broadcom)\nWi-Fi 모듈을 찾았습니다."));
         n.wifi = Plan.WIFI_UNPOWERED;
         n.wifiModule = null;
-        n.wifiDriver = null;
-        eq("choice: none", true, Plan.first(n).current.guide.contains("F/W version: 6.37.39.12 (4339a0)\nModule Version: NONE\nNVRAM version: B217A-NVRAM-181004-L_2101\n차량의 Wi-Fi 모듈이 NONE 입니다. 시도는 가능하지만 실패할 수 있습니다."));
+        eq("choice: none", true, Plan.first(n).current.guide.contains("Module Version: NONE\n차량의 Wi-Fi 모듈이 NONE 입니다. 시도는 가능하지만 실패할 수 있습니다."));
         eq("choice: none can still try", Plan.A_STOCK, Plan.first(n).current.action);
         n.wifi = null;
-        n.wifiFirmware = n.wifiDriver = n.wifiNvram = null;
         eq("choice: no driver, dongle only", Plan.A_DONGLE, Plan.first(n).current.action);
         eq("choice: no driver, one button", null, Plan.first(n).altAction);
         eq("choice: no driver says why", true, Plan.first(n).current.guide.contains("드라이버가 없어"));

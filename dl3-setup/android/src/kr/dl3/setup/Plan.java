@@ -80,8 +80,6 @@ final class Plan {
         Boolean allowStock;                                 // ... the Stock AP + AA mod
         String wifi;                                        // WIFI_SEEN, WIFI_UNPOWERED, or null: no built-in Wi-Fi driver
         String wifiModule;                                  // the chip on SDIO, "<vendor>:<device>" in hex, or null
-        String wifiFirmware;                                // the Broadcom firmware's version (and chip), or null
-        String wifiDriver, wifiNvram;                       // DHD driver and NVRAM versions, as Engineering Mode shows them, or null
         boolean wifiOn;                                     // the hotspot feature file is there (HMG-API's, which powers the chip)
         long uptime;                                        // seconds since boot
         String wifiPath;                                    // PATH_DONGLE, PATH_NOCHIP or null (saved by the setup)
@@ -212,15 +210,11 @@ final class Plan {
                 && installed(f, OLD_DONGLE) == null;
     }
 
-    /** The built-in Wi-Fi in the fields of Engineering Mode's Wi-Fi 버전정보 (read from the driver files and SDIO; its own source is unconfirmed), then what that means for the choice. */
+    /** The built-in Wi-Fi module as Engineering Mode's "Module Version" names it (NONE without a chip on SDIO), then what that means. */
     static String moduleText(Facts f) {
-        StringBuilder t = new StringBuilder();
-        if (f.wifiDriver != null) t.append("DHD Driver version: ").append(f.wifiDriver).append('\n');
-        if (f.wifiFirmware != null) t.append("F/W version: ").append(f.wifiFirmware).append('\n');
         String module = f.wifiModule != null ? f.wifiModule + (f.wifiModule.startsWith("02d0:") ? " (Broadcom)" : "")
                 : WIFI_SEEN.equals(f.wifi) ? "이전에 인식됨(HMG-API 기록)" : "NONE";
-        t.append("Module Version: ").append(module).append('\n');
-        if (f.wifiNvram != null) t.append("NVRAM version: ").append(f.wifiNvram).append('\n');
+        String t = "Module Version: " + module + "\n";
         if (WIFI_SEEN.equals(f.wifi)) return t + "Wi-Fi 모듈을 찾았습니다.";
         if (WIFI_UNPOWERED.equals(f.wifi)) return t + "차량의 Wi-Fi 모듈이 NONE 입니다. 시도는 가능하지만 실패할 수 있습니다.";
         return t + "Wi-Fi 드라이버가 없습니다.\n이 차량 펌웨어에는 내장 Wi-Fi 드라이버가 없어 순정 Wi-Fi로는 설치할 수 없습니다.";
@@ -238,7 +232,7 @@ final class Plan {
                 ? "‘AX900mini 있음’을 눌러 주세요.\nipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다."
                 : "가지고 있는 것을 골라 주세요.\n‘순정 Wi-Fi 모듈 있음’: 차량 내장 Wi-Fi로 무선 CarPlay와 Android Auto를 설치합니다(시험판).\n"
                         + "‘AX900mini 있음’: ipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다.";
-        // the module first, so it shows without scrolling; the fields are Engineering Mode's, read by the setup itself
+        // the module first, so it shows without scrolling
         String text = "이 차량의 Wi-Fi 정보\n" + moduleText(f) + "\n\n"
                 + numbered(1, "설치 USB를 빼 주세요.\n" + DONGLE_OFF, HOOK_FIRST, pick) + "\n\n설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.";
         if (f.wifi == null) s.current = new Step(CHOOSE, Kind.TODO, text, A_DONGLE, "AX900mini 있음");
