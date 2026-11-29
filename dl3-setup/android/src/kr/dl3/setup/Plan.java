@@ -101,6 +101,13 @@ final class Plan {
     private static final String CLOCK_TIP = "왼쪽 위 시계를 길게 누르면 ‘런처 메뉴’가 열립니다.\n여기서 배경화면이나 시계 표시를 바꿀 수 있습니다.";
     private static final String DONGLE_OFF = "AX900mini가 꽂혀 있으면 뽑아 주세요.\n모든 패키지의 설치가 끝날 때까지 무선랜 동글을 분리해 두세요.";
     private static final String INSTALLED = "모든 패키지의 설치가 끝났습니다.\n";
+    // HMG-API's hooks (user request, 2026-11-29): the setup can't read them, the HMG-API app shows them at its top
+    private static final String HOOK_FIRST = "HMG-API 앱을 열어 위쪽에 ‘Hooks on’이 보이는지 확인해 주세요.\n"
+            + "‘hooks not running’이나 ‘Hooks off’가 보이면 HMG-API 문제부터 해결해 주세요.";
+    private static final String HOOK_AFTER = "다시 시작한 뒤 HMG-API 앱을 열어 위쪽에 ‘Hooks on’이 보이는지 확인해 주세요.\n"
+            + "다른 표시가 보이면 무선 연결이 동작하지 않습니다.";
+    private static final String HOOK_DONE = "HMG-API 앱을 열어 위쪽에 ‘Hooks on’이 보이는지 확인해 주세요.\n"
+            + "다른 표시가 보이면 무선 연결이 동작하지 않습니다.";
     private static final String REBOOT_FIRST = "무선랜 동글(AX900mini)을 꽂지 않은 상태에서 ‘다시 시작’을 눌러 주세요.\n다시 시작해야 무선 CarPlay가 연결됩니다.";
     private static final String PICK_HOME = "다시 시작한 뒤 홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.";
     private static final String DONGLE_IN = "드라이브 홈 오른쪽 위 안테나 아이콘을 눌러 주세요.\n‘꽂아 주세요’라는 안내가 보이면 AX900mini를 꽂아 주세요.";
@@ -414,7 +421,7 @@ final class Plan {
                     : "설치 USB를 빼 주세요.\n이 차량에는 내장 Wi-Fi가 있을 수 있습니다. 먼저 내장 Wi-Fi로 설치합니다.\n"
                             + "다시 시작한 뒤 내장 Wi-Fi가 인식되지 않으면 무선랜카드(AX900mini) 설치로 넘어갑니다."
                             + (A_DONGLE.equals(s.altAction) && !removable(f) ? "\n무선랜카드를 쓸 차량이면 ‘무선랜카드로 설치’를 눌러 주세요." : "");
-            s.current = new Step("설치 준비", Kind.TODO, (stock(f) ? STOCK_WARNING : WARNING) + "\n\n" + numbered(1, preparation,
+            s.current = new Step("설치 준비", Kind.TODO, (stock(f) ? STOCK_WARNING : WARNING) + "\n\n" + numbered(1, preparation, HOOK_FIRST,
                     "‘" + label + "’ 버튼을 눌러 주세요.\n" + versions(f) + (pending == null ? "" : "\n업데이트할 항목\n" + pending)), A_START, label);
         }
         if (ready(f) && removable(f)) {
@@ -430,17 +437,17 @@ final class Plan {
         for (int i = 0; i < steps.size(); i++) if (steps.get(i).kind != Kind.DONE) return steps.get(i);
         if (f.rebootFor != null) return new Step(removing ? "제거 마무리" : "설치 완료", Kind.TODO,
                 removing ? numbered(1, "‘다시 시작’을 눌러 주세요.\n내비게이션이 다시 켜지면 제거가 끝납니다.")
-                        : stock ? INSTALLED + numbered(1, "‘다시 시작’을 눌러 주세요.\n다시 시작하면 내장 Wi-Fi가 켜집니다.", PICK_HOME,
+                        : stock ? INSTALLED + numbered(1, "‘다시 시작’을 눌러 주세요.\n다시 시작하면 내장 Wi-Fi가 켜집니다.", PICK_HOME, HOOK_AFTER,
                                 "3분쯤 지난 뒤 ‘DL3 통합 설치’를 다시 열어 주세요.\n내장 Wi-Fi가 인식됐는지 확인합니다.")
-                        : INSTALLED + numbered(1, REBOOT_FIRST, PICK_HOME, DONGLE_IN, CONNECT_CARPLAY)
+                        : INSTALLED + numbered(1, REBOOT_FIRST, PICK_HOME, HOOK_AFTER, DONGLE_IN, CONNECT_CARPLAY)
                                 + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP),
                 A_REBOOT, "다시 시작");
         if (removing) return new Step("제거 완료", Kind.DONE,
                 numbered(1, "설치 도구도 지우려면 NEMESIS 매니저의 My Packages에서 ‘DL3 통합 설치’를 선택해 주세요.",
                         "Uninstall을 눌러 주세요."), A_NONE, null);
-        if (stock) return new Step("설치 완료", Kind.DONE, INSTALLED + "내장 Wi-Fi가 인식됐습니다.\n" + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", CONNECT_PHONE)
+        if (stock) return new Step("설치 완료", Kind.DONE, INSTALLED + "내장 Wi-Fi가 인식됐습니다.\n" + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", HOOK_DONE, CONNECT_PHONE)
                 + "\n\n드라이브 홈 사용법\n" + numbered(1, STOCK_ANTENNA_TIP, CLOCK_TIP), A_NONE, null);
-        return new Step("설치 완료", Kind.DONE, INSTALLED + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", "AX900mini를 아직 꽂지 않았다면 " + DONGLE_IN, CONNECT_CARPLAY) + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP), A_NONE, null);
+        return new Step("설치 완료", Kind.DONE, INSTALLED + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", HOOK_DONE, "AX900mini를 아직 꽂지 않았다면 " + DONGLE_IN, CONNECT_CARPLAY) + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP), A_NONE, null);
     }
 
     /** The row the right side is about; while NEMESIS works, the first row not done. */

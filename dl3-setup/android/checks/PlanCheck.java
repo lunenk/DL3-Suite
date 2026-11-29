@@ -74,6 +74,7 @@ public final class PlanCheck {
         int wait = step.guide.indexOf("연결되면 그 상태를 2분 이상 유지해 주세요.");
         eq(what + " connect and wait in order", true, complete >= 0 && connect > complete && wait > connect);
         eq(what + " interruption restarts CarPlay wait", true, step.guide.contains("연결이 끊기면 다시 연결된 때부터 2분"));
+        eq(what + " check the hooks", true, step.guide.contains("‘Hooks on’"));
         eq(what + " no duplicate unplug/reinstall", false, step.guide.contains("뽑아") || step.guide.contains("재설치"));
     }
 
@@ -95,6 +96,7 @@ public final class PlanCheck {
         eq("release shown as is", "1.0.4", Plan.shown("1.0.4"));
         eq("no driver: the dongle way", false, Plan.stock(unit("1.17.1", "hmgapi", "1.1.0")));
         eq("no driver: AP first", Plan.HOTSPOT, cur(unit("1.17.1", "hmgapi", "1.1.0")).pkg);
+        eq("dongle first: check the hooks", true, Plan.first(unit("1.17.1", "hmgapi", "1.1.0")).current.guide.contains("‘Hooks on’"));
         eq("no driver: no Wi-Fi choice", null, Plan.screen(unit("1.17.1", "hmgapi", "1.1.0")).altAction);
 
         Plan.Facts f = unit("1.17.1", "hmgapi", "1.1.0");
@@ -112,6 +114,7 @@ public final class PlanCheck {
         for (Plan.Step row : s.steps) noDongleWords("stock row " + row.title, row);
         Plan.Screen st = Plan.first(f);
         eq("stock first: start", Plan.A_START, st.current.action);
+        eq("stock first: check the hooks", true, st.current.guide.contains("‘Hooks on’"));
         eq("stock first: may have the chip", true, st.current.guide.contains("내장 Wi-Fi가 있을 수 있습니다"));
         eq("stock first: names the dongle button", true, st.current.guide.contains("‘무선랜카드로 설치’"));
         eq("stock first: dongle button there", Plan.A_DONGLE, st.altAction);
@@ -135,6 +138,7 @@ public final class PlanCheck {
         f.allowNetwork = Boolean.FALSE;
         f.rebootFor = Plan.A_NETWORK;
         eq("stock 4: restart before the check", Plan.A_REBOOT, cur(f).action);
+        eq("stock 4: check the hooks after the restart", true, cur(f).guide.contains("‘Hooks on’"));
         eq("stock 4: come back after 3 minutes", true, cur(f).guide.contains("3분쯤 지난 뒤"));
         noDongleWords("stock 4", cur(f));
         eq("stock 4: check row not marked", false, Plan.isAt(Plan.screen(f).steps.get(3), cur(f)));
@@ -156,6 +160,7 @@ public final class PlanCheck {
         f.wifiOn = true;
         f.wifi = Plan.WIFI_SEEN;
         eq("chip seen: done", Plan.Kind.DONE, cur(f).kind);
+        eq("chip seen: check the hooks", true, cur(f).guide.contains("‘Hooks on’"));
         eq("done: phones", true, cur(f).guide.contains("무선 Android Auto"));
         eq("done: Wi-Fi display tip", true, cur(f).guide.contains("‘순정 AP’"));
         noDongleWords("stock done", cur(f));
