@@ -225,4 +225,29 @@ state 1.17.1 "$hmg$ap$cp" '' no
 shot "install-4-home" started "드라이브 홈 설치"
 state 1.17.1 "$hmg$ap$cp$home" '' no
 shot "install-5-network" started "연결 허용"
+# Removal, one screen per step, for the README (Claude, 2026-11-29).
+state 1.17.1 "$hmg$ap$cp$home" '' yes
+shot "remove-0-start" "" "설치 상태 확인"
+coordinates=$(button_coordinates "제거")
+adb shell input tap $coordinates
+wait_for_text "설치한 기능을 제거할까요?"
+adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/remove-0-dialog.png" >/dev/null
+coordinates=$(button_coordinates "제거 시작")
+adb shell input tap $coordinates
+wait_for_text "CarPlay 제거"
+sleep 1
+adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/remove-1-carplay.png" >/dev/null
+state 1.17.1 "$hmg$ap$home" '' yes
+shot "remove-2-hotspot" removing "핫스팟 제거"
+state 1.17.1 "$hmg$home" '' yes
+shot "remove-3-home" removing "드라이브 홈 제거"
+# press it: the fake queue accepts the uninstall, so the app owes a restart at the end
+coordinates=$(button_coordinates "드라이브 홈 제거")
+adb shell input tap $coordinates
+wait_for_text "queued 1 kr.drive.home"
+state 1.17.1 "$hmg" '' yes
+shot "remove-4-network" removing "허용 해제"
+state 1.17.1 "$hmg" '' no
+shot "remove-5-restart" removing "다시 시작"
+adb shell pm clear kr.dl3.setup >/dev/null
 adb shell wm size reset; adb shell wm density reset
