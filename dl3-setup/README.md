@@ -24,6 +24,30 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 단계 판단은 `Plan.java` 하나에 있고(Android 클래스 없음), `build_setup.py`가 이 파일의 버전·충돌 목록을 실제 패키지의 `NEMESIS.data`와 대조합니다.
 - 드라이브 홈은 `kr.drive.home` NEMESIS 패키지로 감쌌습니다. NEMESIS는 업데이트할 때 예전 APK를 `pm uninstall` 하므로 업데이트마다 배경화면 선택이 처음으로 돌아갑니다.
 
+## 순정 AP + AA-beta1 (내장 Wi-Fi, Claude, 2026-11-29)
+
+- `payload/`에 `hmgapi.dl3-stock-ap-aa.zip`(DL3 Stock AP + AA 1.1.0-beta.1, NEMESIS 1.0.99.1)을 더 담습니다. CarPlay 1.0.2와 같은 hooks·레시피에 `"wifi": {"hotspot": true, "projection": true}`와 `system.features ["hmgapi.wifi"]`를 넣고 dl3ap0 규칙과 동글 설정을 뺀 서명 모드입니다(`tools/stock_ap_component.py`, 같은 키). rc10의 설치 검사는 칩이 꺼진 차에 `hotspot`만 셉니다.
+- 내장 Wi-Fi 판단은 `Setup.builtInWifi()`가 HMG-API SystemCheck와 같은 파일로 합니다: `/sys/bus/sdio/devices`에 장치가 있거나 `/data/hmgapi/public/wifi-chip`이 있으면 seen, Broadcom 드라이버(`/system/wifi/bcmdhd.ko`, `fw_bcmdhd.bin`, `com.hkmc.software.wifi.module.xml`)만 있으면 unpowered, 둘 다 아니면 없음.
+- `Plan.stock()`: 동글 패키지(LAN AP·CarPlay)가 있거나 저장한 선택(`setup` 설정의 `wifi_path`: `dongle`·`nochip`)이 있으면 동글 경로, 아니면 Stock AP + AA가 있거나 내장 Wi-Fi가 seen·unpowered일 때 내장 경로.
+- 내장 경로: Stock AP + AA, 드라이브 홈, 연결 허용(`dl3-stock-ap-aa`), 다시 시작, 마지막에 ‘내장 Wi-Fi 확인’. 다시 시작 뒤 180초가 지나도 칩이 안 보이고 핫스팟 기능 파일이 있으면 ‘무선랜카드로 설치’(`nochip` 저장) → 동글 경로 첫 단계에서 Stock AP + AA를 제거(preuninstall이 engine remove + apply로 핫스팟 기능을 되돌림)하고 기존 순서대로 설치합니다. 연결 허용은 두 모드 중 이 경로의 것만 남깁니다(beta1만. beta2는 CarPlay + AA 하나라 연결 허용을 그대로 둡니다).
+- 검사: `tests/stock_ap_engine.sh`(rc10 SDK 엔진으로 칩 없음·꺼짐·켜짐 차량에 설치·적용·제거, CI에서 실행), `PlanCheck`의 `stockAp()`.
+
+## beta2: 패키지 분리 (Claude, 2026-11-29)
+
+사용자 결정으로 beta1의 Stock AP + AA를 둘로 나눴습니다. 위 beta1 절의 패키지 이름은 beta1 기준입니다.
+- `hmgapi.dl3-stock-ap`(DL3 Stock AP, NEMESIS 1.0.99.2): 코드 없는 HMG-API 모드. `mod.json`의 `wifi {hotspot, projection}`과 `hmgapi.wifi` 기능만 있고, LAN AP와 다른 핫스팟 패키지를 거부합니다.
+- `hmgapi.k5-dl3-usb-carplay`(DL3 Wireless CarPlay + AA, NEMESIS 1.0.99.2 = 1.1.0-beta.2): 1.0.2의 코드 그대로. 1.0.2가 이미 실행 중에 AP를 고르고(DL3 USB 핫스팟, 없으면 HMG-API `Wifi.projectionAp`) 두 AP의 방화벽 규칙을 갖고 있어 설명·버전·의존성만 바꿨습니다. LAN AP 의존성을 빼고 beta1의 `hmgapi.dl3-stock-ap-aa`를 충돌로 넣었습니다. 같은 id·서명이라 1.0.1·1.0.2를 그 자리에서 업데이트합니다.
+- 부품: `releases/dl3-components-1.1.0-beta.2/`(`tools/stock_ap_component.py`, CarPlay 1.0.1 키). LAN AP는 `releases/dl3-components-1.0.2/` 그대로.
+- 내장 경로: Stock AP, CarPlay + AA, 드라이브 홈, 연결 허용(`k5-dl3-usb-carplay`), 다시 시작, 내장 Wi-Fi 확인. 칩이 없으면 Stock AP만 지우고 LAN AP를 넣습니다(CarPlay + AA·방화벽 유지).
+- 첫 화면: 새 설치는 ‘순정 Wi-Fi 모듈 있음’/‘AX900mini 있음’(`wifi_path` `stock`/`dongle`), 위에 `Module Version`(SDIO vendor:device, 없으면 NONE).
+- beta1 차량: `Setup.read()`가 `wifi_path=stock`을 저장하고, 첫 단계로 `hmgapi.dl3-stock-ap-aa`를 지운 뒤 나눠 설치합니다(다시 시작은 마지막 한 번).
+
+## beta3: Android Auto TBT (Claude, 2026-11-30)
+
+- `hmgapi.k5-dl3-usb-carplay` 1.1.0-beta.3(NEMESIS 1.0.99.3): Android Auto 길안내의 고속도로 진입·진출을 순정 번호(160~165)로 보내고, tbt_standard의 갈림 근거리를 순정 13·22.5°로 보냅니다(jmk-autoplay-hud 0.1.34 `Turns.aaFar`·`aaNear`, AGPL-3.0 규칙 이식). tbt_fit·항상 근거리는 설정 이름에 [카플레이 전용]을 붙였습니다. 소스는 lunenk/DL3HEV-Nemesis-CarPlay-TBT `claude/project-thread-ubsy45`, hooks.jar는 그 브랜치 CI 빌드입니다.
+- 부품: `releases/dl3-components-1.1.0-beta.3/`(`tools/carplay_beta3_component.py`가 beta2 부품에서 hooks.jar·문구·버전만 바꿔 다시 서명). Stock AP는 beta2 그대로.
+- 설치 앱 1.0.99.3(코드 13): beta2 CarPlay + AA(1.0.99.2)가 있으면 업데이트 단계를 넣습니다(`Plan.beta2Carplay`). Stock AP·드라이브 홈은 beta2 버전 그대로입니다.
+
 ## 빌드와 검사
 
 ```sh
@@ -48,3 +72,4 @@ CI(`.github/workflows/dl3-setup.yml`)가 위를 모두 하고, Android 4.4 에�
 - 직접 HMG-API 1.1.0 설치 뒤 NEMESIS 1.17.1 업데이트, 이어서 이 USB 설치
 - rc10·1.1.0 차에서 CarPlay 1.0.1 → 1.0.2 업데이트
 - `hmgapi.json` 병합 뒤 Apply changes와 재부팅, 무선 CarPlay 연결
+- 순정 AP + AA-beta1: 내장 Wi-Fi 차량에서 칩 판단·핫스팟 켜짐·무선 CarPlay와 Android Auto 연결, 내장 Wi-Fi가 없는 차량에서 ‘무선랜카드로 설치’ 전환

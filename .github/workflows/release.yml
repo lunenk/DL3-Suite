@@ -17,6 +17,14 @@ on:
         description: "yes: 같은 버전의 기존 릴리스와 태그를 지우고 이 커밋으로 다시 만듭니다 (다시 낸 1.0.3 같은 경우)"
         required: false
         default: ""
+      prerelease:
+        description: "yes: 시험판(프리릴리스)으로 올립니다. Latest로 표시되지 않습니다"
+        required: false
+        default: ""
+      title:
+        description: "릴리스 제목 (선택, 영어). 비우면 기본 제목"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -29,21 +37,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           REMOVE: ${{ inputs.remove }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          TITLE: ${{ inputs.title }}
           REPLACE: ${{ inputs.replace }}
         run: |
           set -eu
           dir="releases/dl3-suite-$VERSION"
           (cd "$dir" && sha256sum -c SHA256SUMS)
           title="DL3 Suite $VERSION"
+          [ -z "$TITLE" ] || title=$TITLE
+          pre=; [ "$PRERELEASE" != yes ] || pre=--prerelease   # Claude, 2026-11-29: test builds
           if [ "$REPLACE" = yes ]; then
             # Claude, 2026-11-29: a withdrawn release of the same version is taken down with its tag first.
             gh release delete "v$VERSION" --yes --cleanup-tag || true
             git push origin ":refs/tags/v$VERSION" || true
           fi
           if gh release view "v$VERSION" > /dev/null 2>&1; then
-            gh release edit "v$VERSION" --title "$title" --notes-file "$dir/RELEASE-NOTES.md"
+            gh release edit "v$VERSION" --title "$title" --notes-file "$dir/RELEASE-NOTES.md" ${pre:+--prerelease}
           else
-            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$title" \
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$title" $pre \
               --notes-file "$dir/RELEASE-NOTES.md" "$dir"/*.zip "$dir/SHA256SUMS"
           fi
           if [ -n "$REMOVE" ]; then gh release delete "$REMOVE" --yes; fi

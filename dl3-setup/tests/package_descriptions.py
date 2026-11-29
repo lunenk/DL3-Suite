@@ -15,7 +15,7 @@ MODEL_LINES = (
     "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_APK_SHA = "86266f515d41be476b0036e0a581f2fbe08a6f8578f8fe8a65df8beb2a49e58b"
+HOME_APK_SHA = "d0d47a4c8c6f20b5f27c3f0f5f1c37cddb3a7d8f3a6494089976c5d96aabdf05"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
 
 
@@ -42,7 +42,7 @@ def check_description(package, features, precautions=()):
 
 
 def check_home_payload(embedded):
-    original = RELEASES / "drive-home-1.0.4/DL3-DriveHome-1.0.4-NEMESIS.zip"
+    original = RELEASES / "drive-home-1.0.99.2/DL3-DriveHome-1.0.99.2-NEMESIS.zip"
     with ZipFile(original) as standalone:
         assert embedded.namelist() == standalone.namelist()
         for member in standalone.namelist():
@@ -56,19 +56,31 @@ def check_home_payload(embedded):
 
 
 with ZipFile(sys.argv[1]) as usb, ZipFile(io.BytesIO(usb.read("packages/dl3.setup.zip"))) as setup:
-    check_description(setup, ("DL3 Wireless LAN AP", "DL3 Wireless CarPlay", "드라이브 홈", "설치"),
-                      ("설치 전 동글을 빼세요", "모두 설치하고 다시 시작한 뒤 동글을 꽂고 CarPlay 연결을 2분 이상 유지하세요"))
+    check_description(setup, ("내장 Wi-Fi", "Stock AP", "LAN AP", "CarPlay + AA", "드라이브 홈", "설치"),
+                      ("시험판", "설치 전 동글을 빼세요"))
     with ZipFile(io.BytesIO(setup.read("payload/dl3.carplay.hotspot.zip"))) as hotspot:
         check_description(hotspot, ("USB", "Wi-Fi", "무선 CarPlay"),
                           ("설치 전 랜카드가 꽂혀 있으면 빼세요", "모든 패키지 설치가 끝나면",
                            "랜카드를 꽂고 아이폰을 연결", "Apple CarPlay 연결을 2분 이상 유지"))
     with ZipFile(io.BytesIO(setup.read("payload/hmgapi.k5-dl3-usb-carplay.zip"))) as carplay:
-        paragraphs = check_description(carplay, ("무선", "CarPlay", "계기판", "HUD"), ("시험판", "서명", "업데이트"))
+        paragraphs = check_description(carplay, ("무선", "CarPlay", "Android Auto", "계기판", "HUD"), ("시험판", "서명", "업데이트"))
         with ZipFile(io.BytesIO(carplay.read("mod/package.zip"))) as mod:
             signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
             assert paragraphs[1:] == signed[1:], "CarPlay warnings differ from the signed HMG-API mod"
+    # Stock AP beta2 (Claude, 2026-11-29): its own texts, no dongle model line, the same words as the signed mod
+    with ZipFile(io.BytesIO(setup.read("payload/hmgapi.dl3-stock-ap.zip"))) as stock:
+        fields = descriptor_fields(stock.read("NEMESIS.data").decode())
+        assert 0 < len(fields["short-desc"]) <= 64 and 0 < len(fields["detailed-desc"]) <= 256
+        paragraphs = fields["detailed-desc"].split("\n\n")
+        assert "내장 Wi-Fi" in paragraphs[0] and "CarPlay + AA" in paragraphs[0], paragraphs
+        assert "시험판" in paragraphs[1] and "AX900mini" not in fields["detailed-desc"], paragraphs
+        assert paragraphs[-1] == RESPONSIBILITY, paragraphs
+        with ZipFile(io.BytesIO(stock.read("mod/package.zip"))) as mod:
+            signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
+            assert sorted(mod.namelist()) == sorted(["mod.json", "META-HMGAPI/manifest.json", "META-HMGAPI/signature"]), mod.namelist()
+            assert signed[-1] == RESPONSIBILITY and "시험판(beta2)" in signed[1], signed
     with ZipFile(io.BytesIO(setup.read("payload/kr.drive.home.zip"))) as home:
         check_description(home, ("시계", "날씨", "폰 프로젝션", "곡명", "가수"),
                           ("업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다.",))
         check_home_payload(home)
-print("Verified all four NEMESIS descriptions, warning paragraphs and the unmodified signed Home APK")
+print("Verified all five NEMESIS descriptions, warning paragraphs and the unmodified signed Home APK")

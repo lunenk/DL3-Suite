@@ -99,6 +99,12 @@ final class Ui {
         b.setMinHeight((int) dp(c, 64));
         b.setMinimumHeight((int) dp(c, 64));
         b.setPadding((int) dp(c, 28), 0, (int) dp(c, 28), 0);
+        style(c, b, filled);
+        return b;
+    }
+
+    /** The colours of button(); the choice of the first screen shows both of its answers filled (user request, 2026-11-29). */
+    static void style(Context c, Button b, boolean filled) {
         b.setTextColor(new android.content.res.ColorStateList(
                 new int[][]{{-android.R.attr.state_enabled}, {}},
                 new int[]{filled ? 0x990E1726 : 0x66E4EBF4, filled ? GROUND : TEXT}));
@@ -108,7 +114,6 @@ final class Ui {
         bg.addState(new int[]{android.R.attr.state_focused}, shape(c, filled ? ACCENT : 0, TEXT));
         bg.addState(new int[]{}, shape(c, filled ? ACCENT : 0, filled ? 0 : MUTED_LINE));
         b.setBackground(bg);
-        return b;
     }
 
     private static GradientDrawable shape(Context c, int fill, int stroke) {

@@ -73,9 +73,9 @@ def key_uuid(public):
     return str(uuid.UUID(bytes=bytes(raw)))
 
 
-def sign(entries, key, version):
+def sign(entries, key, version, mod_id=MOD):
     public = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-    manifest = {"format": 1, "id": MOD, "version": version, "uuid": key_uuid(public),
+    manifest = {"format": 1, "id": mod_id, "version": version, "uuid": key_uuid(public),
                 "key": base64.b64encode(public).decode(), "files": {n: sha(b) for n, b in sorted(entries.items())}}
     raw = json.dumps(manifest, separators=(",", ":")).encode()
     signature = key.sign(raw, ec.ECDSA(hashes.SHA256(), deterministic_signing=True))

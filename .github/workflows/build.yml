@@ -79,25 +79,40 @@ jobs:
             "$BUILD_TOOLS/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
             grep -F "android:label(" "$RUNNER_TEMP/manifest.txt" | grep -Fq "(Raw: \"$label\")"
           }
-          verify_apk "$setup" kr.dl3.setup 10 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.0.3
-          unzip -p releases/drive-home-1.0.4/DL3-DriveHome-1.0.4-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
-          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 15 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.0.4
+          verify_apk "$setup" kr.dl3.setup 13 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.0.99.3
+          unzip -p releases/drive-home-1.0.99.2/DL3-DriveHome-1.0.99.2-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
+          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 17 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.0.99.2
       - name: Save the verified signed installer APK
         uses: actions/upload-artifact@v4
         with:
           name: DL3-signed-Setup-APK
           path: dl3-setup/android/out/DL3Setup.apk
           if-no-files-found: error
+      # beta2 (Claude, 2026-11-29): the signed Stock AP and CarPlay + AA mods with HMG-API rc10's own engine on fake K5 DL3 units
+      - name: Stock AP and CarPlay + AA with the HMG-API rc10 engine
+        run: |
+          set -eu
+          rel=https://github.com/Open-HMG/HMG-API/releases/download/v1.1.0-rc.10
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/sdk.zip" "$rel/hmgapi-mod-sdk-1.1.0-rc.10.zip"
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/rc10.zip" "$rel/hmgapi-1.1.0-rc.10-nemesis-package.zip"
+          (cd "$RUNNER_TEMP" && sha256sum -c -) <<'SUMS'
+          48e362e3ec83d826c384b21c8237eb475d87b4e4c9dbc7bcc7dfcc1178b68368  sdk.zip
+          b788f0abbcf98778ad45d9b211861c5ac7c4ec57181970d74a1d8746c19d5e39  rc10.zip
+          SUMS
+          mkdir "$RUNNER_TEMP/sdk" && unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/sdk"
+          HMGAPI_SDK="$RUNNER_TEMP/sdk" sh dl3-setup/tests/stock_ap_engine.sh \
+            releases/dl3-components-1.1.0-beta.3/hmgapi.dl3-stock-ap.zip \
+            releases/dl3-components-1.1.0-beta.3/hmgapi.k5-dl3-usb-carplay.zip "$RUNNER_TEMP/rc10.zip"
       - name: Assemble and check the USB
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/usb"
           python3 dl3-setup/build_setup.py --setup-apk dl3-setup/android/out/DL3Setup.apk \
-            --output "$RUNNER_TEMP/usb/DL3-Setup-1.0.3-USB.zip"
-          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-1.0.3-USB.zip"
-          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-1.0.3-USB.zip"
+            --output "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta3-USB.zip"
+          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta3-USB.zip"
+          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta3-USB.zip"
           cd "$RUNNER_TEMP/usb"
-          sha256sum DL3-Setup-1.0.3-USB.zip > SHA256SUMS
+          sha256sum DL3-Setup-StockAP-AA-beta3-USB.zip > SHA256SUMS
           cp "$GITHUB_WORKSPACE/dl3-setup/android/out/DL3Setup.apk" .
       # Only on a push whose head commit message has [commit-apk]. A push made with the job token starts no new run.
       - name: Commit the APK and the USB to this branch
@@ -106,12 +121,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mkdir -p releases/dl3-suite-1.0.3
-          cp "$RUNNER_TEMP/usb/DL3-Setup-1.0.3-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.0.3/
+          mkdir -p releases/dl3-suite-1.1.0-beta.3
+          cp "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta3-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.1.0-beta.3/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.0.3
-          git commit -m "DL3 setup 1.0.3: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
+          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.1.0-beta.3
+          git commit -m "DL3 setup beta3: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
           git pull --rebase -X theirs "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4
@@ -143,7 +158,7 @@ jobs:
           arch: x86
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system -skin 1280x456
           disable-animations: true
-          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-1.0.3-USB.zip
+          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-StockAP-AA-beta3-USB.zip
       # Only on a push whose head commit message has [commit-screens]: the screenshots go in dl3-setup/screens.
       - name: Commit the screenshots to this branch
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-screens]')

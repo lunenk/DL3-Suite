@@ -49,7 +49,7 @@ final class Nemesis {
         Result snapshot = root(SNAPSHOT);
         Map<String, String> packages = Plan.parseRegistry(snapshot.rc, snapshot.out);
         if (packages == null) return null;
-        for (String id : new String[]{Plan.HMGAPI, Plan.HOTSPOT, Plan.CARPLAY, Plan.HOME}) {
+        for (String id : new String[]{Plan.HMGAPI, Plan.HOTSPOT, Plan.CARPLAY, Plan.HOME, Plan.STOCK}) {
             if (!packages.containsKey(id)) continue;
             // With an installed ID, pkg-info uses NEMESIS's own descriptor parser without registering it.
             Result info = run("pkg-info", id);

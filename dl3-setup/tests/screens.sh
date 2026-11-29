@@ -59,9 +59,11 @@ wait_for_text() {
     done
     adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null
 }
+# The first branch of a new install (built-in Wi-Fi or AX900mini) as if pressed; empty shows the choice.
+WIFI_PATH=dongle
 show_screen() {
     adb shell am force-stop kr.dl3.setup || { settle; adb shell am force-stop kr.dl3.setup; }
-    adb shell am start -n kr.dl3.setup/.Setup ${1:+--ez $1 true} >/dev/null
+    adb shell am start -n kr.dl3.setup/.Setup ${1:+--ez $1 true} ${WIFI_PATH:+--es wifi_path $WIFI_PATH} >/dev/null
     wait_for_text "$2"
 }
 shot() {
@@ -127,8 +129,8 @@ hmg='hmgapi|HMG-API|0|application|1.1.0|\n'
 ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\n'
 ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.1|\n'
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
-cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay|0|application|1.0.2|dl3.carplay.hotspot@>=1.0.1,hmgapi@>=1.0.99.10\n'
-home='kr.drive.home|드라이브 홈|0|application|1.0.4|\n'
+cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.0.99.3|hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa\n'
+home='kr.drive.home|드라이브 홈|0|application|1.0.99.2|\n'
 for size in 1280x456 800x480; do
     adb shell wm size $size
     adb shell wm density 160
@@ -220,11 +222,53 @@ sleep 1
 adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/install-2-busy.png" >/dev/null
 adb shell pm clear kr.dl3.setup >/dev/null
 state 1.17.1 "$hmg$ap" '' no
-shot "install-3-carplay" started "DL3 Wireless CarPlay 설치"
+shot "install-3-carplay" started "DL3 Wireless CarPlay + AA 설치"
 state 1.17.1 "$hmg$ap$cp" '' no
 shot "install-4-home" started "드라이브 홈 설치"
 state 1.17.1 "$hmg$ap$cp$home" '' no
 shot "install-5-network" started "연결 허용"
+# Built-in Wi-Fi found, maybe there, or not there (Claude, 2026-11-29): which packages the setup puts on.
+# The chip is faked the way Setup.builtInWifi() looks for it: HMG-API's wifi-chip file, or the Broadcom driver only.
+stock='hmgapi.dl3-stock-ap|DL3 Stock AP|0|application|1.0.99.2|hmgapi@>=1.0.99.10\n'
+driver="/system/wifi/bcmdhd.ko /system/wifi/fw_bcmdhd.bin /system/etc/permissions/com.hkmc.software.wifi.module.xml"   # all three, as HMG-API asks
+feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
+adb shell pm clear kr.dl3.setup >/dev/null
+adb shell "mkdir -p /data/hmgapi/public && : > /data/hmgapi/public/wifi-chip && chmod 755 /data/hmgapi /data/hmgapi/public && chmod 644 /data/hmgapi/public/wifi-chip"
+state 1.17.1 "$hmg" '' no
+WIFI_PATH=
+shot "wifi-found-1-start" "" "순정 Wi-Fi 모듈 있음"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null   # HMG-API's hooks, checked before starting
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Wi-Fi 모듈을 찾았습니다.' >/dev/null
+WIFI_PATH=stock
+shot "wifi-found-2-stock" started "DL3 Stock AP 설치"
+state 1.17.1 "$hmg$stock" '' no
+shot "wifi-found-3-carplay" started "DL3 Wireless CarPlay + AA 설치"
+state 1.17.1 "$hmg$stock$cp" '' no
+shot "wifi-found-4-home" started "드라이브 홈 설치"
+state 1.17.1 "$hmg$stock$cp$home" '' no
+shot "wifi-found-5-network" started "연결 허용"
+state 1.17.1 "$hmg$stock$cp$home" '' yes
+shot "wifi-found-6-done" started "설치 완료"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null
+adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi; for f in $driver; do : > \$f; chmod 644 \$f; done"
+adb shell pm clear kr.dl3.setup >/dev/null
+state 1.17.1 "$hmg" '' no
+WIFI_PATH=
+shot "wifi-maybe-1-start" "" "순정 Wi-Fi 모듈 있음"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F '차량의 Wi-Fi 모듈이 NONE 입니다.' >/dev/null
+WIFI_PATH=stock
+# after the restart: the hotspot feature is on, three minutes have passed, and still no chip
+adb shell ": > $feature && chmod 644 $feature"
+until [ "$(adb shell cat /proc/uptime | cut -d. -f1)" -gt 190 ]; do sleep 5; done   # Plan.WIFI_WAIT_SECONDS
+state 1.17.1 "$hmg$stock$cp$home" '' yes
+shot "wifi-maybe-2-nochip" started "무선랜카드로 설치"
+adb shell "rm $driver $feature"
+adb shell pm clear kr.dl3.setup >/dev/null
+state 1.17.1 "$hmg" '' no
+WIFI_PATH=
+shot "wifi-none-1-start" "" "AX900mini 있음"
+WIFI_PATH=dongle
+shot "wifi-none-2-lan-ap" started "DL3 Wireless LAN AP 설치"
 # Removal, one screen per step, for the README (Claude, 2026-11-29).
 state 1.17.1 "$hmg$ap$cp$home" '' yes
 shot "remove-0-start" "" "설치 상태 확인"
