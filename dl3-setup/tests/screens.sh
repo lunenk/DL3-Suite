@@ -206,4 +206,15 @@ for size in 1280x456 800x480; do
 done
 # Start the next test run without the reboot marker created by the fake install.
 adb shell pm clear kr.dl3.setup >/dev/null
+# A fresh install, one screen per package step, for the README's install guide (Claude, 2026-11-29).
+adb shell wm size 1280x456
+state 1.17.1 "$hmg" '' no
+shot "install-1-start" "" "설치 시작"
+shot "install-2-lan-ap" started "DL3 Wireless LAN AP 설치"
+state 1.17.1 "$hmg$ap" '' no
+shot "install-3-carplay" started "DL3 Wireless CarPlay 설치"
+state 1.17.1 "$hmg$ap$cp" '' no
+shot "install-4-home" started "드라이브 홈 설치"
+state 1.17.1 "$hmg$ap$cp$home" '' no
+shot "install-5-network" started "연결 허용"
 adb shell wm size reset; adb shell wm density reset
