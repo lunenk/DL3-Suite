@@ -246,7 +246,7 @@ adb shell pm clear kr.dl3.setup >/dev/null
 state 1.17.1 "$hmg" '' no
 WIFI_PATH=
 shot "wifi-maybe-1-start" "" "순정 Wi-Fi 모듈 있음"
-adb shell cat /data/local/tmp/setup-ui.xml | grep -F '차량의 Wi-Fi 모듈이 none 입니다.' >/dev/null
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F '차량의 Wi-Fi 모듈이 NONE 입니다.' >/dev/null
 WIFI_PATH=stock
 # after the restart: the hotspot feature is on, three minutes have passed, and still no chip
 adb shell ": > $feature && chmod 644 $feature"

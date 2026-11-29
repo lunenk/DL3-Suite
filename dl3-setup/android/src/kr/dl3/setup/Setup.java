@@ -279,6 +279,8 @@ public class Setup extends Activity {
         f.wifi = builtInWifi();
         f.wifiModule = sdioModule();
         f.wifiFirmware = firmware();
+        f.wifiDriver = find(DRIVER[0], "DHD_REL_[0-9_]+", 0);
+        f.wifiNvram = nvram();
         f.wifiOn = new File(HOTSPOT_FEATURE).exists();
         f.uptime = SystemClock.elapsedRealtime() / 1000L;
         f.wifiPath = prefs.getString("wifi_path", null);
@@ -324,12 +326,42 @@ public class Setup extends Activity {
             in.close();
             String text = new String(b, 0, n, "ISO-8859-1");
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9a-z]{4,8})-roml/[ -~]{0,200}? Version: ([0-9][0-9.A-Za-z]*)").matcher(text);
-            if (m.find()) return m.group(1) + " " + m.group(2);
+            if (m.find()) return m.group(2) + " (" + m.group(1) + ")";
             m = java.util.regex.Pattern.compile("Version: ([0-9][0-9.A-Za-z]*)").matcher(text);
             return m.find() ? m.group(1) : null;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** The first match (or its group) in a file's bytes, or null: how Engineering Mode's Wi-Fi page shows the driver. */
+    private static String find(String path, String regex, int group) {
+        try {
+            File file = new File(path);
+            int size = (int) Math.min(file.length(), 4L << 20);
+            byte[] b = new byte[size];
+            FileInputStream in = new FileInputStream(file);
+            int n = 0, r;
+            while (n < size && (r = in.read(b, n, size - n)) > 0) n += r;
+            in.close();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex).matcher(new String(b, 0, n, "ISO-8859-1"));
+            return m.find() ? m.group(group) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** The NVRAM name in /system/wifi's nvram file, like Engineering Mode's "B217A-NVRAM-181004-L_2101", or null. */
+    private static String nvram() {
+        String[] names = new File("/system/wifi").list();
+        if (names == null) return null;
+        java.util.Arrays.sort(names);
+        for (String name : names) {
+            if (!name.toLowerCase(java.util.Locale.US).contains("nvram")) continue;
+            String v = find("/system/wifi/" + name, "[A-Za-z0-9_.-]*NVRAM[A-Za-z0-9_.-]*", 0);
+            if (v != null) return v;
+        }
+        return null;
     }
 
     private static String line(String path) {
