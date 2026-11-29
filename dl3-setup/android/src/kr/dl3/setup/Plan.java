@@ -238,8 +238,9 @@ final class Plan {
                 ? "‘AX900mini 있음’을 눌러 주세요.\nipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다."
                 : "가지고 있는 것을 골라 주세요.\n‘순정 Wi-Fi 모듈 있음’: 차량 내장 Wi-Fi로 무선 CarPlay와 Android Auto를 설치합니다(시험판).\n"
                         + "‘AX900mini 있음’: ipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다.";
-        String text = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.\n\n"
-                + numbered(1, "설치 USB를 빼 주세요.\n" + DONGLE_OFF, HOOK_FIRST, pick) + "\n\n이 차량의 Wi-Fi (설치 앱이 드라이버 파일과 SDIO에서 확인한 값)\n" + moduleText(f);
+        // the module first, so it shows without scrolling; the fields are Engineering Mode's, read by the setup itself
+        String text = "이 차량의 Wi-Fi 정보\n" + moduleText(f) + "\n\n"
+                + numbered(1, "설치 USB를 빼 주세요.\n" + DONGLE_OFF, HOOK_FIRST, pick) + "\n\n설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.";
         if (f.wifi == null) s.current = new Step(CHOOSE, Kind.TODO, text, A_DONGLE, "AX900mini 있음");
         else {
             s.current = new Step(CHOOSE, Kind.TODO, text, A_STOCK, "순정 Wi-Fi 모듈 있음");
