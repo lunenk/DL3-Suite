@@ -59,9 +59,9 @@ USB 하나로 설치하며, 차량 화면의 ‘DL3 통합 설치’ 앱이 단�
 
 ![LAN AP 설치 단계](dl3-setup/screens/install-2-lan-ap.png)
 
-버튼을 누르면 NEMESIS가 설치하는 동안 아래 화면이 나옵니다. 끝날 때까지 기다리면 다음 단계가 나옵니다.
+버튼을 누르면 NEMESIS가 설치하는 동안 아래 화면이 나옵니다. 왼쪽 목록에는 지금 설치하는 단계가 표시됩니다. 끝날 때까지 기다리면 다음 단계가 나옵니다.
 
-![설치하는 중](dl3-setup/screens/1280x456-4-busy.png)
+![설치하는 중](dl3-setup/screens/install-2-busy.png)
 
 **③ DL3 Wireless CarPlay.** **DL3 Wireless CarPlay 설치**를 누릅니다. 무선 CarPlay와 계기판·HUD 길 안내 패키지입니다.
 
@@ -158,9 +158,35 @@ D는 일반 도로 350m, 고속도로 출구 1050m입니다. `tbt_fit`이 꺼져
 
 ## 제거
 
-NEMESIS에서 DL3 통합 설치를 열고 ‘제거’를 선택한 뒤 화면 순서대로 제거합니다. 무선 CarPlay, 무선랜 AP, 드라이브 홈, CarPlay 연결 설정을 지울 수 있습니다.
+통합 설치 앱에서 설치한 기능을 하나씩 제거합니다. 설치할 때와 마찬가지로 왼쪽 목록에 단계가, 오른쪽에 누를 버튼이 나옵니다. 이미 지운 항목은 체크된 채로 건너뜁니다.
 
-**HMG-API와 NEMESIS는 지우지 마세요.** 제거 기능도 이 둘은 남겨 둡니다. HMG-API를 지운 뒤 부팅이 멈춘 사례가 있습니다.
+**① 제거 선택.** NEMESIS에서 **DL3 통합 설치**를 열고 첫 화면의 **제거**를 누릅니다.
+
+![첫 화면의 제거 버튼](dl3-setup/screens/remove-0-start.png)
+
+확인 창에서 **제거 시작**을 누릅니다.
+
+![제거 확인 창](dl3-setup/screens/remove-0-dialog.png)
+
+**② DL3 Wireless CarPlay.** **CarPlay 제거**를 누릅니다. CarPlay가 무선랜 AP를 쓰기 때문에 CarPlay부터 지웁니다.
+
+![CarPlay 제거 단계](dl3-setup/screens/remove-1-carplay.png)
+
+**③ DL3 Wireless LAN AP.** **핫스팟 제거**를 누릅니다.
+
+![LAN AP 제거 단계](dl3-setup/screens/remove-2-hotspot.png)
+
+**④ 드라이브 홈.** **드라이브 홈 제거**를 누릅니다. 저장한 배경화면과 시계 설정도 함께 지워집니다.
+
+![드라이브 홈 제거 단계](dl3-setup/screens/remove-3-home.png)
+
+**⑤ CarPlay 연결 허용 해제.** **허용 해제**를 누릅니다. 설치할 때 더한 CarPlay의 Wi-Fi 연결 허용을 HMG-API 설정에서 뺍니다.
+
+![연결 허용 해제 단계](dl3-setup/screens/remove-4-network.png)
+
+**⑥ 제거 마무리.** **다시 시작**을 누릅니다. 내비게이션이 다시 켜지면 제거가 끝납니다. 설치 앱(DL3 통합 설치)까지 지우려면 NEMESIS 매니저의 My Packages에서 ‘DL3 통합 설치’를 고르고 Uninstall을 누릅니다.
+
+![제거 마무리](dl3-setup/screens/remove-5-restart.png)
 
 ## 업데이트
 
@@ -195,8 +221,7 @@ NEMESIS 1.17.2 검증은 1.17.1과 1.17.2의 공개 소스를 대조한 결과�
 - `releases/drive-home-1.0.4/`: 포함하는 드라이브 홈 패키지(원본은 DL3-DriveHome)
 - `releases/dl3-suite-<버전>/`: 배포용 USB ZIP
 
-정식 빌드만 둡니다. 테스트 이력과 LAN AP·CarPlay 패키지의 빌드 소스는 비공개 저장소에 있습니다.
-ChatGPT(Codex)와 Claude가 함께 만들었습니다. 설치 앱과 이 저장소 정리, 이 안내문은 Claude, 1.0.1 패키지 구성과 설명은 Codex 작업을 이어받았습니다.
+정식 빌드만 둡니다.
 에이전트 작업 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
 
 버전별 개발 역할은 [기여자 목록](CONTRIBUTORS.md)에서 확인할 수 있습니다.
