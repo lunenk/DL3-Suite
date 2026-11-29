@@ -49,6 +49,7 @@ public class Setup extends Activity {
     private ProgressBar spinner;
     private Button primary, secondary;
     private int primaryMax = -1;
+    private boolean secondaryFilled;
     private GuideScroll guideScroll;
     private ScrollView logBox;
     private Plan.Facts facts;
@@ -203,6 +204,9 @@ public class Setup extends Activity {
         setButton(primary, cur.button, cur.action);
         boolean manager = cur.kind != Plan.Kind.BUSY && !Plan.A_REFRESH.equals(cur.action) && !Plan.A_MANAGER.equals(cur.action)
                 && !Plan.A_START.equals(cur.action) && cur.kind != Plan.Kind.DONE;
+        // the first branch: two answers of equal weight, so both buttons look the same
+        boolean choice = Plan.CHOOSE.equals(cur.title) && screen.altLabel != null;
+        if (choice != secondaryFilled) Ui.style(this, secondary, secondaryFilled = choice);
         if (screen.altLabel != null) setButton(secondary, screen.altLabel, screen.altAction);
         else setButton(secondary, manager ? "매니저" : null, Plan.A_MANAGER);
         if (cur.kind == Plan.Kind.BUSY && resumed) main.postDelayed(poll, 2000);
