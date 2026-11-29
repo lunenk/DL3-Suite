@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (beta3, 1.0.99.3) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (beta4, 1.0.99.4) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,16 +17,16 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.99.3"   # 1.1.0-beta.3 (Claude, 2026-11-30)
+SETUP_VERSION = "1.0.99.4"   # 1.1.0-beta.4 (Claude, 2026-11-30)
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta2 splits beta1's Stock AP + AA: DL3 Stock AP (built-in Wi-Fi only) and DL3 Wireless CarPlay + AA for both ways
 # (dl3-setup/tools/stock_ap_component.py)
 HOTSPOT_VERSION = "1.0.1"
-CARPLAY_VERSION = "1.0.99.3"   # beta3: Android Auto ramps (tools/carplay_beta3_component.py)
+CARPLAY_VERSION = "1.0.99.4"   # beta4: cluster speed test setting (tools/carplay_beta4_component.py)
 CARPLAY_NAME = "DL3 Wireless CarPlay + AA"
-CARPLAY_MOD_VERSION = "1.1.0-beta.3"
+CARPLAY_MOD_VERSION = "1.1.0-beta.4"
 COMPONENTS = REPO / "releases/dl3-components-1.0.2"          # the LAN AP
-BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.3"   # CarPlay + AA beta3 and Stock AP (beta2's, unchanged)
+BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.4"   # CarPlay + AA beta4 and Stock AP (beta2's, unchanged)
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"

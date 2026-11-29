@@ -19,7 +19,8 @@ final class Plan {
     static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
     // beta2 (user decision, 2026-11-29): one CarPlay + AA package for both APs, 1.0.99.2 = 1.1.0-beta.2
     // beta3 (user request, 2026-11-30): 1.0.99.3 = 1.1.0-beta.3, Android Auto's ramps in the Korean stock numbers; beta2's updates in place
-    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.3", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    // beta4 (user request, 2026-11-30): 1.0.99.4 = 1.1.0-beta.4, the test setting pascd_display_speed (default off); beta2's and beta3's update in place
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.4", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
     static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.2", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.2
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
@@ -262,8 +263,9 @@ final class Plan {
         if (currentCarplay(f)) return done(t);
         if (cp != null && legacyCarplay(f)) return blocked(t, warning, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
                 + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
-        if (cp != null && beta2Carplay(f)) return put(t, cp, CARPLAY_VER,
-                "Android Auto 계기판의 고속도로 진입·진출 그림을 순정 번호로 바꾼 시험판으로 업데이트합니다. CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
+        if (cp != null && betaCarplay(f)) return put(t, cp, CARPLAY_VER, (CARPLAY_BETA2.equals(cp)
+                ? "Android Auto 계기판의 고속도로 진입·진출 그림을 순정 번호로 바꾸고, " : "")
+                + "계기판 표시 속도를 CarPlay에 보내는 시험 설정(기본 꺼짐)을 더한 시험판으로 업데이트합니다. 다른 CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && currentSignerCarplay(f)) return put(t, cp, CARPLAY_VER,
                 "무선 Android Auto가 함께 들어간 시험판으로 바뀝니다. CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null) return unsupported(t, cp, warning);
@@ -365,9 +367,10 @@ final class Plan {
                 "1.5.3", "1.9", "1.9.1", "1.98.1", "1.98.2", "1.98.3", "2.0.0").contains(version);
     }
 
-    /** beta3: beta2's CarPlay + AA (1.0.99.2), same id and signer, updates in place (Claude, 2026-11-30). */
-    private static boolean beta2Carplay(Facts f) {
-        return CARPLAY_BETA2.equals(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName) && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
+    /** beta3/beta4: beta2's and beta3's CarPlay + AA (1.0.99.2, 1.0.99.3), same id and signer, update in place (Claude, 2026-11-30). */
+    private static boolean betaCarplay(Facts f) {
+        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
+                && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
     }
 
     /** 1.0.1 and 1.0.2 have the same signer as CarPlay + AA: NEMESIS updates them in place (Claude, 1.0.3, beta2). */
@@ -395,7 +398,7 @@ final class Plan {
         if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + HOTSPOT_VER);
         String home = f.pkgs.get(HOME);
         if (currentSignerCarplay(f)) updates.add(CARPLAY_NAME_102 + " " + f.pkgs.get(CARPLAY) + " → " + CARPLAY_NAME + " " + shown(CARPLAY_VER));
-        if (beta2Carplay(f)) updates.add(CARPLAY_NAME + " " + shown(CARPLAY_BETA2) + " → " + shown(CARPLAY_VER));
+        if (betaCarplay(f)) updates.add(CARPLAY_NAME + " " + shown(f.pkgs.get(CARPLAY)) + " → " + shown(CARPLAY_VER));
         if (legacyHome(f)) updates.add("드라이브 홈 " + home + " → " + shown(HOME_VER));
         if (updates.isEmpty()) return null;
         StringBuilder text = new StringBuilder();
