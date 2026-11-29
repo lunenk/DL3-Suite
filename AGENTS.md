@@ -18,4 +18,4 @@
 - **CI:** push 커밋 메시지에 `[commit-apk]`가 있으면 APK와 USB를, `[commit-screens]`가 있으면 에뮬레이터 캡처를 커밋합니다.
 - 정식 빌드만 올립니다. 시험판은 비공개 저장소 lunenk/DL3HEV-Nemesis-CarPlay-TBT에서 다룹니다.
 - 커밋과 PR에는 어느 에이전트가 작업했는지 적습니다. main 머지는 사용자가 합니다. 실차 확인 전 결과를 확정된 것처럼 쓰지 않습니다.
-- **릴리스:** Actions → GitHub release → Run workflow에 버전을 넣습니다. 제목은 영어(`DL3 Suite <버전>`), 본문은 `releases/dl3-suite-<버전>/RELEASE-NOTES.md`입니다. 이미 있는 릴리스는 제목과 본문만 갱신합니다.
+- **릴리스:** Actions → GitHub release → Run workflow에 버전을 넣습니다. 제목은 영어(`DL3 Suite <버전>`), 본문은 `releases/dl3-suite-<버전>/RELEASE-NOTES.md`입니다. 이미 있는 릴리스는 제목과 본문만 갱신합니다. 같은 버전을 다시 낼 때는 `replace`에 `yes`를 넣으면 기존 릴리스와 태그를 지우고 새로 만듭니다.
