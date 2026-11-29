@@ -31,7 +31,7 @@ OLD_MOD, MOD_VERSION = "1.1.0-beta.3", "1.1.0-beta.4"
 OLD_PACKAGE, PACKAGE_VERSION = "1.0.99.3", "1.0.99.4"
 OLD_BETA = "시험판(beta3)입니다. 1.0.1·1.0.2·beta2를 업데이트합니다(같은 서명). 내장 Wi-Fi·AA는 실차 미확인."
 # NEMESIS shows at most 256 characters: the beta4 change itself is in the release notes and the setting's text
-NEW_BETA = "시험판(beta4)입니다. 1.0.1·1.0.2·beta2·beta3을 업데이트합니다(같은 서명). 내장 Wi-Fi·AA·계기판 속도 설정은 실차 미확인."
+NEW_BETA = "시험판(beta4). 1.0.1~beta3을 업데이트합니다(같은 서명). 내장 Wi-Fi·AA·계기판 속도는 실차 미확인."
 # the setting as in the source branch's settings.json, after dl3_always_near
 PASCD = {
     "key": "pascd_display_speed",
