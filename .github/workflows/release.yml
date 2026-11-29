@@ -13,6 +13,10 @@ on:
         description: "릴리스 목록에서 내릴 이전 태그 (선택, 예: v1.0.2). 태그는 남깁니다"
         required: false
         default: ""
+      replace:
+        description: "yes: 같은 버전의 기존 릴리스와 태그를 지우고 이 커밋으로 다시 만듭니다 (다시 낸 1.0.3 같은 경우)"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -25,11 +29,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           REMOVE: ${{ inputs.remove }}
+          REPLACE: ${{ inputs.replace }}
         run: |
           set -eu
           dir="releases/dl3-suite-$VERSION"
           (cd "$dir" && sha256sum -c SHA256SUMS)
           title="DL3 Suite $VERSION"
+          if [ "$REPLACE" = yes ]; then
+            # Claude, 2026-11-29: a withdrawn release of the same version is taken down with its tag first.
+            gh release delete "v$VERSION" --yes --cleanup-tag || true
+            git push origin ":refs/tags/v$VERSION" || true
+          fi
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             gh release edit "v$VERSION" --title "$title" --notes-file "$dir/RELEASE-NOTES.md"
           else

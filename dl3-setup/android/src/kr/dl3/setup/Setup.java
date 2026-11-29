@@ -47,6 +47,7 @@ public class Setup extends Activity {
     private ScrollView logBox;
     private Plan.Facts facts;
     private Plan.Step current;
+    private List<Plan.Step> shownSteps;   // the list last shown, kept while NEMESIS works (the busy screen has none)
     private boolean running, resumed;
     private String mode;   // null: the first screen; A_START: installing; A_REMOVE: removing (chosen since the app opened)
 
@@ -171,7 +172,10 @@ public class Setup extends Activity {
 
     private void show(Plan.Screen screen, String output) {
         list.removeAllViews();
-        List<Plan.Step> steps = screen.steps;
+        // While a queue job runs the head unit isn't read, so keep the rows from before it (Claude, 1.0.4)
+        List<Plan.Step> steps = screen.steps.isEmpty() && screen.current.kind == Plan.Kind.BUSY && shownSteps != null
+                ? shownSteps : screen.steps;
+        shownSteps = steps.isEmpty() ? shownSteps : steps;
         Plan.Step cur = screen.current;
         for (int i = 0; i < steps.size(); i++) {
             Plan.Step st = steps.get(i);

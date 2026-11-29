@@ -126,6 +126,7 @@ public final class PlanCheck {
         Plan.Facts q = unit("1.17.1");
         Plan.readQueue(q, 0, "12 running install dl3.carplay.hotspot rc=0 unclean=0\n");
         eq("queue busy", true, q.queueBusy);
+        eq("busy package", Plan.HOTSPOT, q.queueBusyId);
         Plan.readQueue(q, 0, "13 failed install hmgapi.k5-dl3-usb-carplay rc=1 unclean=0\nreboot requested\n");
         eq("queue failed", "13 hmgapi.k5-dl3-usb-carplay", q.queueFailed);
         eq("queue idle", false, q.queueBusy);
@@ -167,6 +168,11 @@ public final class PlanCheck {
         eq("busy has no button", null, cur(f).button);
         eq("busy first screen cannot start", Plan.Kind.BUSY, Plan.first(f).current.kind);
         eq("busy skips inventory", 0, Plan.screen(f).steps.size());
+        f.queueBusyId = Plan.HOTSPOT;
+        Plan.Step hotspotRow = Plan.screen(unit("1.17.1", "hmgapi", "1.1.0")).steps.get(0);
+        eq("busy names its package", Plan.HOTSPOT, cur(f).pkg);
+        eq("busy marks that package's kept row", true, Plan.isAt(hotspotRow, cur(f)));
+        f.queueBusyId = null;
         eq("busy hides removal", null, Plan.first(f).altAction);
         f.queueBusy = false;
         f.pkgs.put(Plan.HOTSPOT, Plan.HOTSPOT_VER);

@@ -69,7 +69,7 @@ case "$1:$2" in
                 echo 'dl3.setup|DL3 통합 설치|0|application' >> data/nemesis/packages.db
             fi
             echo 1.0.3 > version
-            echo "1.0.3 9" > android-build
+            echo "1.0.3 10" > android-build
         fi
         ;;
     *) exit 1 ;;
@@ -196,7 +196,7 @@ echo "    versionName=$name"
         run(False, 0, "이전 DL3 통합 설치")
         assert db.read_bytes() == full
     for registry, build in (("1.0.1", "1.0.1 9"), ("1.0.5", "1.0.5 6"),
-                            ("2.1", "2.1 11"), ("1.0.4", "1.0.1 6")):
+                            ("2.1", "2.1 11"), ("1.0.4", "1.0.1 6"), ("1.0.3", "1.0.3 9")):
         version.write_text(registry + "\n")
         android.write_text(build + "\n")
         run(False, 0, "기존 설치기를 보존")
@@ -206,7 +206,7 @@ echo "    versionName=$name"
         android.write_text(f"{label} {code}\n")
         run(True, 1, f"{label} → 1.0.3 업데이트")
         assert (usb / "DL3-packages-before-1.db").read_bytes() == full and db.read_bytes() == full
-        assert android.read_text() == "1.0.3 9\n"
+        assert android.read_text() == "1.0.3 10\n"
         run(True, 0, "이미 DL3 통합 설치")
         for backup in usb.glob("DL3-packages-before-*.db"):
             backup.unlink()
