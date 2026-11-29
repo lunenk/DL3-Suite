@@ -63,6 +63,7 @@ final class Plan {
         String rebootFor;                                   // an action done in this boot that needs a restart, or null
         boolean queueUnknown;
         boolean queueBusy;                                  // a NEMESIS queue job is queued or running
+        String queueBusyId;                                 // the first queued or running package of this setup, or null
         String queueFailed;                                 // "<seq> <id>" of a failed job for a bundled package
     }
 
@@ -261,8 +262,9 @@ final class Plan {
     private static Screen pending(Facts f, boolean removing) {
         if (f.queueBusy && !f.queueUnknown) {
             Screen s = new Screen();
+            // pkg names the package being worked on, so the screen marks its row in the list it keeps (Setup.show)
             s.current = new Step(removing ? "제거하는 중" : "설치하는 중", Kind.BUSY,
-                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.", A_NONE, null);
+                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.", A_NONE, null, f.queueBusyId);
             return s;
         }
         String reason;
@@ -433,6 +435,7 @@ final class Plan {
     /** A failed or malformed queue reply cannot authorize a new operation. */
     static void readQueue(Facts f, int rc, String out) {
         f.queueBusy = false;
+        f.queueBusyId = null;
         f.queueFailed = null;
         f.queueUnknown = rc != 0 || out == null;
         if (f.queueUnknown) return;
@@ -445,7 +448,10 @@ final class Plan {
                 f.queueUnknown = true;
                 return;
             }
-            if (p[1].equals("queued") || p[1].equals("running")) f.queueBusy = true;
+            if (p[1].equals("queued") || p[1].equals("running")) {
+                f.queueBusy = true;
+                if (f.queueBusyId == null && ours(p[3])) f.queueBusyId = p[3];
+            }
             else if (f.queueFailed == null && ours(p[3])) f.queueFailed = p[0] + " " + p[3];
         }
     }
