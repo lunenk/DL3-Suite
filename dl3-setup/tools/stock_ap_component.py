@@ -4,7 +4,7 @@
 Same hooks.jar, recipes and files as 1.0.2. Only the descriptors change, so the code paths are the ones
 1.0.2 already has for a car without the DL3 USB hotspot (Bridge.dl3UsbAp() false: upstream's
 Wifi.projectionAp; AaWifi idle while sys.kp.aa_ap isn't 1):
-  - mod.json: its own id, "wifi": {"projection": true} (HMG-API turns on the hotspot feature and brings up
+  - mod.json: its own id, "wifi": {"hotspot": true, "projection": true} (HMG-API turns on the hotspot feature and brings up
     the projection AP, as upstream 2.2.0) and "system" "features": ["hmgapi.wifi"] (HMG-API refuses a unit
     with no Wi-Fi driver at all), no dl3ap0 firewall rules
   - settings.json: no USB dongle settings
@@ -64,7 +64,7 @@ def stock(wrapper_zip, key):
     m.update(id=MOD, name=NAME, version=MOD_VERSION, description=DESCRIPTION)
     m["nemesis_conflicts"] = m["nemesis_conflicts"] + list(DONGLE)
     m["system"] = dict(m["system"], features=["hmgapi.wifi"])
-    m["wifi"] = {"projection": True}
+    m["wifi"] = {"hotspot": True, "projection": True}   # rc10 SystemCheck only counts "hotspot" for an unpowered chip
     m["network"]["rules"] = [r for r in m["network"]["rules"] if "dl3ap0" not in (r.get("in"), r.get("out"))]
     if any("usb_" in r.get("when", "") for r in m["network"]["rules"]):
         raise ValueError("A firewall rule still names a USB dongle setting")
