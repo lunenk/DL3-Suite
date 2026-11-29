@@ -221,7 +221,8 @@ shot "install-5-network" started "연결 허용"
 # Built-in Wi-Fi found, maybe there, or not there (Claude, 2026-11-29): which packages the setup puts on.
 # The chip is faked the way Setup.builtInWifi() looks for it: HMG-API's wifi-chip file, or the Broadcom driver only.
 stock='hmgapi.dl3-stock-ap-aa|DL3 Stock AP + AA|0|application|1.0.99.1|hmgapi@>=1.0.99.10\n'
-driver=/system/wifi/bcmdhd.ko feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
+driver="/system/wifi/bcmdhd.ko /system/wifi/fw_bcmdhd.bin /system/etc/permissions/com.hkmc.software.wifi.module.xml"   # all three, as HMG-API asks
+feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
 adb shell pm clear kr.dl3.setup >/dev/null
 adb shell "mkdir -p /data/hmgapi/public && : > /data/hmgapi/public/wifi-chip && chmod 755 /data/hmgapi /data/hmgapi/public && chmod 644 /data/hmgapi/public/wifi-chip"
 state 1.17.1 "$hmg" '' no
@@ -233,11 +234,12 @@ state 1.17.1 "$hmg$stock$home" '' no
 shot "wifi-found-4-network" started "연결 허용"
 state 1.17.1 "$hmg$stock$home" '' stock
 shot "wifi-found-5-done" started "설치 완료"
-adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi && : > $driver && chmod 644 $driver"
+adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi; for f in $driver; do : > \$f; chmod 644 \$f; done"
 state 1.17.1 "$hmg" '' no
 shot "wifi-maybe-1-start" "" "설치 시작"
 # after the restart: the hotspot feature is on, three minutes have passed, and still no chip
 adb shell ": > $feature && chmod 644 $feature"
+until [ "$(adb shell cat /proc/uptime | cut -d. -f1)" -gt 190 ]; do sleep 5; done   # Plan.WIFI_WAIT_SECONDS
 state 1.17.1 "$hmg$stock$home" '' stock
 shot "wifi-maybe-2-nochip" started "무선랜카드로 설치"
 adb shell "rm $driver $feature"
