@@ -211,6 +211,14 @@ adb shell wm size 1280x456
 state 1.17.1 "$hmg" '' no
 shot "install-1-start" "" "설치 시작"
 shot "install-2-lan-ap" started "DL3 Wireless LAN AP 설치"
+# press it: NEMESIS reports the job running, and the busy screen keeps the step list it came from
+coordinates=$(button_coordinates "DL3 Wireless LAN AP 설치")
+adb shell "echo '4 running install dl3.carplay.hotspot rc=0 unclean=0' > $F/queue; chmod 644 $F/queue"
+adb shell input tap $coordinates
+wait_for_text "설치하는 중"
+sleep 1
+adb shell screencap -p /data/local/tmp/shot.png && adb pull /data/local/tmp/shot.png "$out/install-2-busy.png" >/dev/null
+adb shell pm clear kr.dl3.setup >/dev/null
 state 1.17.1 "$hmg$ap" '' no
 shot "install-3-carplay" started "DL3 Wireless CarPlay 설치"
 state 1.17.1 "$hmg$ap$cp" '' no

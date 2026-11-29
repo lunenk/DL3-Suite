@@ -51,9 +51,9 @@ USB 하나로 설치하며, 차량 화면의 ‘DL3 통합 설치’ 앱이 단�
 
 ![LAN AP 설치 단계](dl3-setup/screens/install-2-lan-ap.png)
 
-버튼을 누르면 NEMESIS가 설치하는 동안 아래 화면이 나옵니다. 끝날 때까지 기다리면 다음 단계가 나옵니다.
+버튼을 누르면 NEMESIS가 설치하는 동안 아래 화면이 나옵니다. 왼쪽 목록에는 지금 설치하는 단계가 표시됩니다. 끝날 때까지 기다리면 다음 단계가 나옵니다.
 
-![설치하는 중](dl3-setup/screens/1280x456-4-busy.png)
+![설치하는 중](dl3-setup/screens/install-2-busy.png)
 
 **③ DL3 Wireless CarPlay.** **DL3 Wireless CarPlay 설치**를 누릅니다. 무선 CarPlay와 계기판·HUD 길 안내 패키지입니다.
 
