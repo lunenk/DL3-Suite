@@ -227,6 +227,7 @@ adb shell pm clear kr.dl3.setup >/dev/null
 adb shell "mkdir -p /data/hmgapi/public && : > /data/hmgapi/public/wifi-chip && chmod 755 /data/hmgapi /data/hmgapi/public && chmod 644 /data/hmgapi/public/wifi-chip"
 state 1.17.1 "$hmg" '' no
 shot "wifi-found-1-start" "" "설치 시작"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null   # HMG-API's hooks, checked before starting
 shot "wifi-found-2-stock" started "DL3 Stock AP + AA 설치"
 state 1.17.1 "$hmg$stock" '' no
 shot "wifi-found-3-home" started "드라이브 홈 설치"
@@ -234,6 +235,7 @@ state 1.17.1 "$hmg$stock$home" '' no
 shot "wifi-found-4-network" started "연결 허용"
 state 1.17.1 "$hmg$stock$home" '' stock
 shot "wifi-found-5-done" started "설치 완료"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null
 adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi; for f in $driver; do : > \$f; chmod 644 \$f; done"
 state 1.17.1 "$hmg" '' no
 shot "wifi-maybe-1-start" "" "설치 시작"
