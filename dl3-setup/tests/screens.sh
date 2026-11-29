@@ -60,9 +60,11 @@ wait_for_text() {
     done
     adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null
 }
+# The first branch of a new install (built-in Wi-Fi or AX900mini) as if pressed; empty shows the choice.
+WIFI_PATH=dongle
 show_screen() {
     adb shell am force-stop kr.dl3.setup || { settle; adb shell am force-stop kr.dl3.setup; }
-    adb shell am start -n kr.dl3.setup/.Setup ${1:+--ez $1 true} >/dev/null
+    adb shell am start -n kr.dl3.setup/.Setup ${1:+--ez $1 true} ${WIFI_PATH:+--es wifi_path $WIFI_PATH} >/dev/null
     wait_for_text "$2"
 }
 shot() {
@@ -226,8 +228,11 @@ feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
 adb shell pm clear kr.dl3.setup >/dev/null
 adb shell "mkdir -p /data/hmgapi/public && : > /data/hmgapi/public/wifi-chip && chmod 755 /data/hmgapi /data/hmgapi/public && chmod 644 /data/hmgapi/public/wifi-chip"
 state 1.17.1 "$hmg" '' no
-shot "wifi-found-1-start" "" "설치 시작"
+WIFI_PATH=
+shot "wifi-found-1-start" "" "순정 Wi-Fi 모듈 있음"
 adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null   # HMG-API's hooks, checked before starting
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Wi-Fi 모듈을 찾았습니다.' >/dev/null
+WIFI_PATH=stock
 shot "wifi-found-2-stock" started "DL3 Stock AP + AA 설치"
 state 1.17.1 "$hmg$stock" '' no
 shot "wifi-found-3-home" started "드라이브 홈 설치"
@@ -237,8 +242,12 @@ state 1.17.1 "$hmg$stock$home" '' stock
 shot "wifi-found-5-done" started "설치 완료"
 adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'Hooks on' >/dev/null
 adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi; for f in $driver; do : > \$f; chmod 644 \$f; done"
+adb shell pm clear kr.dl3.setup >/dev/null
 state 1.17.1 "$hmg" '' no
-shot "wifi-maybe-1-start" "" "설치 시작"
+WIFI_PATH=
+shot "wifi-maybe-1-start" "" "순정 Wi-Fi 모듈 있음"
+adb shell cat /data/local/tmp/setup-ui.xml | grep -F '차량의 Wi-Fi 모듈이 none 입니다.' >/dev/null
+WIFI_PATH=stock
 # after the restart: the hotspot feature is on, three minutes have passed, and still no chip
 adb shell ": > $feature && chmod 644 $feature"
 until [ "$(adb shell cat /proc/uptime | cut -d. -f1)" -gt 190 ]; do sleep 5; done   # Plan.WIFI_WAIT_SECONDS
@@ -247,6 +256,8 @@ shot "wifi-maybe-2-nochip" started "무선랜카드로 설치"
 adb shell "rm $driver $feature"
 adb shell pm clear kr.dl3.setup >/dev/null
 state 1.17.1 "$hmg" '' no
-shot "wifi-none-1-start" "" "설치 시작"
+WIFI_PATH=
+shot "wifi-none-1-start" "" "AX900mini 있음"
+WIFI_PATH=dongle
 shot "wifi-none-2-lan-ap" started "DL3 Wireless LAN AP 설치"
 adb shell wm size reset; adb shell wm density reset

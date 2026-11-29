@@ -40,6 +40,8 @@ final class Plan {
     static final String WIFI_SEEN = "seen", WIFI_UNPOWERED = "unpowered";
     // the setup's saved choice: the owner picked the USB dongle, or the check after the restart found no chip
     static final String PATH_DONGLE = "dongle", PATH_NOCHIP = "nochip";
+    // beta2 (user request, 2026-11-29): a new install asks first which Wi-Fi the car has; PATH_STOCK is the built-in one
+    static final String PATH_STOCK = "stock";
     /** HMG-API powers the chip once Android's Wi-Fi service is up after boot: give it this long. */
     static final long WIFI_WAIT_SECONDS = 180;
 
@@ -77,6 +79,8 @@ final class Plan {
         Boolean allowNetwork;                               // hmgapi.json lists the dongle CarPlay mod; null = couldn't read it
         Boolean allowStock;                                 // ... the Stock AP + AA mod
         String wifi;                                        // WIFI_SEEN, WIFI_UNPOWERED, or null: no built-in Wi-Fi driver
+        String wifiModule;                                  // the chip on SDIO, "<vendor>:<device>" in hex, or null
+        String wifiFirmware;                                // the Broadcom firmware's chip and version, or null
         boolean wifiOn;                                     // the hotspot feature file is there (HMG-API's, which powers the chip)
         long uptime;                                        // seconds since boot
         String wifiPath;                                    // PATH_DONGLE, PATH_NOCHIP or null (saved by the setup)
@@ -100,6 +104,7 @@ final class Plan {
     private static final String STOCK_ANTENNA_TIP = "오른쪽 위 안테나 아이콘을 누르면 내장 Wi-Fi 상태를 볼 수 있습니다.\n무선랜카드 상태가 보이면 시계를 길게 눌러 ‘Wi-Fi 표시’를 ‘순정 AP’로 바꿔 주세요.";
     private static final String CONNECT_PHONE = "아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 차량에 연결해 주세요.\n처음 연결할 때는 안전한 곳에 주차한 뒤 폰의 Wi-Fi와 Bluetooth를 켜 주세요.";
     static final String WIFI_CHECK = "내장 Wi-Fi 확인";
+    static final String CHOOSE = "설치 방법 선택";
     private static final String ANTENNA_TIP = "오른쪽 위 안테나 아이콘을 누르면 Wi-Fi 상태와 해야 할 일을 볼 수 있습니다.";
     private static final String CLOCK_TIP = "왼쪽 위 시계를 길게 누르면 ‘런처 메뉴’가 열립니다.\n여기서 배경화면이나 시계 표시를 바꿀 수 있습니다.";
     private static final String DONGLE_OFF = "AX900mini가 꽂혀 있으면 뽑아 주세요.\n모든 패키지의 설치가 끝날 때까지 무선랜 동글을 분리해 두세요.";
@@ -133,6 +138,7 @@ final class Plan {
     static Screen screen(Facts f) {
         Screen unknown = pending(f, false);
         if (unknown != null) return unknown;
+        if (choosing(f)) return choice(f);
         if (stock(f)) return stockScreen(f);
         Screen s = new Screen();
         // HMG-API 1.1.0 (or 1.1.0-rc.10) and NEMESIS 1.17.1 are prerequisites the owner installs: not steps here (see first())
@@ -192,10 +198,50 @@ final class Plan {
         return s;
     }
 
-    /** True for the built-in Wi-Fi way: a car with the chip or its driver, and no dongle package or choice for the dongle. */
+    /** True for the built-in Wi-Fi way: the owner chose it (or an earlier beta put Stock AP + AA on), and no dongle package is there. */
     static boolean stock(Facts f) {
-        if (f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(CARPLAY) || f.wifiPath != null || installed(f, OLD_DONGLE) != null) return false;
-        return f.pkgs.containsKey(STOCK) || f.wifi != null;
+        if (f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(CARPLAY) || installed(f, OLD_DONGLE) != null) return false;
+        if (f.wifiPath == null) return f.pkgs.containsKey(STOCK);
+        return PATH_STOCK.equals(f.wifiPath) && (f.pkgs.containsKey(STOCK) || f.wifi != null);
+    }
+
+    /** A new install: nothing of ours or of the old dongle packages, and no choice saved yet. */
+    static boolean choosing(Facts f) {
+        return f.wifiPath == null && !f.pkgs.containsKey(STOCK) && !f.pkgs.containsKey(HOTSPOT) && !f.pkgs.containsKey(CARPLAY)
+                && installed(f, OLD_DONGLE) == null;
+    }
+
+    /** What the setup sees of the built-in Wi-Fi module, for the choice screen. */
+    static String moduleText(Facts f) {
+        String fw = f.wifiFirmware == null ? "" : "\n드라이버 펌웨어: " + f.wifiFirmware;
+        if (WIFI_SEEN.equals(f.wifi)) return "Wi-Fi 모듈: " + (f.wifiModule == null ? "이전에 인식됨(HMG-API 기록)"
+                : f.wifiModule + (f.wifiModule.startsWith("02d0:") ? " (Broadcom)" : "")) + fw + "\nWi-Fi 모듈을 찾았습니다.";
+        if (WIFI_UNPOWERED.equals(f.wifi)) return "Wi-Fi 모듈: none" + fw
+                + "\n차량의 Wi-Fi 모듈이 none 입니다. 시도는 가능하지만 실패할 수 있습니다.";
+        return "Wi-Fi 모듈: none, 드라이버 없음\n이 차량 펌웨어에는 내장 Wi-Fi 드라이버가 없어 순정 Wi-Fi로는 설치할 수 없습니다.";
+    }
+
+    /** The first branch of a new install: the car's Wi-Fi module, or an ipTIME AX900mini. */
+    private static Screen choice(Facts f) {
+        Screen s = new Screen();
+        s.steps.add(new Step(CHOOSE, Kind.TODO, "", A_NONE, null));
+        if (!ready(f)) {
+            s.current = missing(f);
+            return s;
+        }
+        String pick = f.wifi == null
+                ? "‘AX900mini 있음’을 눌러 주세요.\nipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다."
+                : "가지고 있는 것을 골라 주세요.\n‘순정 Wi-Fi 모듈 있음’: 차량 내장 Wi-Fi로 무선 CarPlay와 Android Auto를 설치합니다(시험판).\n"
+                        + "‘AX900mini 있음’: ipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다.";
+        String text = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.\n\n"
+                + numbered(1, "설치 USB를 빼 주세요.\n" + DONGLE_OFF, HOOK_FIRST, pick) + "\n\n이 차량의 Wi-Fi 모듈\n" + moduleText(f);
+        if (f.wifi == null) s.current = new Step(CHOOSE, Kind.TODO, text, A_DONGLE, "AX900mini 있음");
+        else {
+            s.current = new Step(CHOOSE, Kind.TODO, text, A_STOCK, "순정 Wi-Fi 모듈 있음");
+            s.altLabel = "AX900mini 있음";
+            s.altAction = A_DONGLE;
+        }
+        return s;
     }
 
     /** The mod whose CarPlay port the firewall step opens on this car. */
@@ -229,8 +275,10 @@ final class Plan {
                 "‘DL3 통합 설치’를 다시 열고 ‘다시 확인’을 눌러 주세요."), A_REFRESH, "다시 확인");
         else if (f.uptime < WIFI_WAIT_SECONDS) check = new Step(WIFI_CHECK, Kind.TODO, numbered(1,
                 "내장 Wi-Fi를 켜는 중입니다.\n내비게이션이 켜진 뒤 3분쯤 걸립니다.", "잠시 뒤 ‘다시 확인’을 눌러 주세요."), A_REFRESH, "다시 확인");
-        else check = new Step(WIFI_CHECK, Kind.TODO, "내장 Wi-Fi가 인식되지 않았습니다.\n이 차량에는 내장 Wi-Fi가 없는 것 같습니다.\n\n"
-                + numbered(1, "‘무선랜카드로 설치’를 눌러 주세요.\n내장 Wi-Fi용 패키지를 지우고 무선랜카드(AX900mini) 설치로 넘어갑니다."), A_NOCHIP, "무선랜카드로 설치");
+        else check = new Step(WIFI_CHECK, Kind.TODO, "내장 Wi-Fi를 켜지 못했습니다.\n"
+                + "원인: 다시 시작하고 3분이 지나도 Wi-Fi 모듈이 none 입니다.\n이 차량에는 Wi-Fi 드라이버만 있고 Wi-Fi 칩은 없는 것 같습니다.\n\n"
+                + numbered(1, "ipTIME AX900mini 무선랜카드를 구매해 주세요.",
+                        "‘무선랜카드로 설치’를 눌러 주세요.\n내장 Wi-Fi용 패키지를 지우고 무선랜카드 설치로 넘어갑니다."), A_NOCHIP, "무선랜카드로 설치");
         s.steps.add(check);
         if (!ready(f)) {
             s.current = missing(f);
@@ -241,6 +289,8 @@ final class Plan {
         if (f.queueFailed == null && s.steps.get(0).kind == Kind.BLOCKED && A_NONE.equals(s.steps.get(0).action)) s.current = s.steps.get(0);
         // before Stock AP + AA is on, and while the chip is awaited, the owner can still take the dongle way
         boolean before = s.current.kind == Kind.TODO && f.pkgs.get(STOCK) == null;
+        // HMG-API refused Stock AP + AA (no Wi-Fi on this car): the job output shows why, the dongle is the way on
+        if (f.queueFailed != null && f.queueFailed.endsWith(" " + STOCK)) before = true;
         if (before || A_REFRESH.equals(s.current.action) && WIFI_CHECK.equals(s.current.title)) {
             s.altLabel = "무선랜카드로 설치";
             s.altAction = A_DONGLE;
@@ -415,7 +465,7 @@ final class Plan {
     /** What the app shows when it opens: the requirements, a start button, and 제거 when there is something to remove. */
     static Screen first(Facts f) {
         Screen s = screen(f);
-        if (s.current.kind == Kind.BUSY || s.current.kind == Kind.BLOCKED) return s;
+        if (s.current.kind == Kind.BUSY || s.current.kind == Kind.BLOCKED || CHOOSE.equals(s.current.title)) return s;
         if (ready(f)) {
             String pending = updates(f);
             boolean installing = A_INSTALL.equals(s.current.action);

@@ -68,6 +68,8 @@ public class Setup extends Activity {
         super.onCreate(saved);
         Ui.fonts(this);
         prefs = getSharedPreferences("setup", MODE_PRIVATE);
+        String path = getIntent().getStringExtra("wifi_path");   // tests/screens.sh picks the first branch
+        if (path != null) prefs.edit().putString("wifi_path", path).commit();
         setContentView(layout());
         if (getIntent().getBooleanExtra("started", false)) mode = Plan.A_START;   // tests/screens.sh skips the first screen
         if (getIntent().getBooleanExtra("removing", false)) mode = Plan.A_REMOVE;
@@ -275,6 +277,8 @@ public class Setup extends Activity {
         f.allowNetwork = allowNetwork(settings, Plan.CARPLAY_MOD);
         f.allowStock = allowNetwork(settings, Plan.STOCK_MOD);
         f.wifi = builtInWifi();
+        f.wifiModule = sdioModule();
+        f.wifiFirmware = firmware();
         f.wifiOn = new File(HOTSPOT_FEATURE).exists();
         f.uptime = SystemClock.elapsedRealtime() / 1000L;
         f.wifiPath = prefs.getString("wifi_path", null);
@@ -296,6 +300,47 @@ public class Setup extends Activity {
         if ((devices != null && devices.length > 0) || new File(CHIP_SEEN).exists()) return Plan.WIFI_SEEN;
         for (String file : DRIVER) if (!new File(file).exists()) return null;
         return Plan.WIFI_UNPOWERED;
+    }
+
+    /** The first Wi-Fi function on SDIO as "<vendor>:<device>" (02d0 is Broadcom), or null. */
+    private static String sdioModule() {
+        String[] devices = new File(SDIO).list();
+        if (devices == null || devices.length == 0) return null;
+        java.util.Arrays.sort(devices);
+        String vendor = line(SDIO + "/" + devices[0] + "/vendor"), device = line(SDIO + "/" + devices[0] + "/device");
+        if (vendor == null || device == null) return devices[0];
+        return vendor.replaceFirst("^0x", "") + ":" + device.replaceFirst("^0x", "");
+    }
+
+    /** Broadcom firmware ends with "<chip>-roml/<features> Version: <version> ...": the chip and version, or null. */
+    private static String firmware() {
+        try {
+            File file = new File(DRIVER[1]);
+            int size = (int) Math.min(file.length(), 4L << 20);
+            byte[] b = new byte[size];
+            FileInputStream in = new FileInputStream(file);
+            int n = 0, r;
+            while (n < size && (r = in.read(b, n, size - n)) > 0) n += r;
+            in.close();
+            String text = new String(b, 0, n, "ISO-8859-1");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9a-z]{4,8})-roml/[ -~]{0,200}? Version: ([0-9][0-9.A-Za-z]*)").matcher(text);
+            if (m.find()) return m.group(1) + " " + m.group(2);
+            m = java.util.regex.Pattern.compile("Version: ([0-9][0-9.A-Za-z]*)").matcher(text);
+            return m.find() ? m.group(1) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String line(String path) {
+        try {
+            java.io.BufferedReader in = new java.io.BufferedReader(new java.io.FileReader(path));
+            String l = in.readLine();
+            in.close();
+            return l == null ? null : l.trim();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static Boolean allowNetwork(String text, String mod) {
@@ -349,8 +394,8 @@ public class Setup extends Activity {
         // which Wi-Fi this car uses: only the saved choice changes here, the next screen does the rest
         if (Plan.A_DONGLE.equals(action) || Plan.A_NOCHIP.equals(action) || Plan.A_STOCK.equals(action)) {
             SharedPreferences.Editor e = prefs.edit();
-            if (Plan.A_STOCK.equals(action)) e.remove("wifi_path");
-            else e.putString("wifi_path", Plan.A_DONGLE.equals(action) ? Plan.PATH_DONGLE : Plan.PATH_NOCHIP);
+            e.putString("wifi_path", Plan.A_STOCK.equals(action) ? Plan.PATH_STOCK
+                    : Plan.A_DONGLE.equals(action) ? Plan.PATH_DONGLE : Plan.PATH_NOCHIP);
             e.commit();
             if (mode == null) mode = Plan.A_START;
             refresh(null);

@@ -22,6 +22,7 @@ public final class PlanCheck {
         f.carplayDepends = Plan.HOTSPOT + "@>=" + Plan.HOTSPOT_VER + "," + Plan.HMGAPI + "@>=" + Plan.HMGAPI_VER;
         f.homeName = Plan.HOME_NAME;
         f.allowNetwork = Boolean.FALSE;
+        f.wifiPath = Plan.PATH_DONGLE;   // the owner's first choice; choice() is checked on its own
         return f;
     }
 
@@ -99,7 +100,42 @@ public final class PlanCheck {
         eq("dongle first: check the hooks", true, Plan.first(unit("1.17.1", "hmgapi", "1.1.0")).current.guide.contains("‘Hooks on’"));
         eq("no driver: no Wi-Fi choice", null, Plan.screen(unit("1.17.1", "hmgapi", "1.1.0")).altAction);
 
+        // a new install asks first: the car's Wi-Fi module or an AX900mini (user request, 2026-11-29)
+        Plan.Facts n = unit("1.17.1", "hmgapi", "1.1.0");
+        n.wifiPath = null;
+        n.wifi = Plan.WIFI_SEEN;
+        n.wifiModule = "02d0:4339";
+        n.wifiFirmware = "4339a0 6.37.32";
+        Plan.Screen c = Plan.first(n);
+        eq("choice: asked first", Plan.CHOOSE, c.current.title);
+        eq("choice: one row", 1, c.steps.size());
+        eq("choice: built-in button", Plan.A_STOCK, c.current.action);
+        eq("choice: dongle button", Plan.A_DONGLE, c.altAction);
+        eq("choice: same while installing", Plan.CHOOSE, cur(n).title);
+        eq("choice: hooks", true, c.current.guide.contains("‘Hooks on’"));
+        eq("choice: module shown", true, c.current.guide.contains("Wi-Fi 모듈: 02d0:4339 (Broadcom)\n드라이버 펌웨어: 4339a0 6.37.32\nWi-Fi 모듈을 찾았습니다."));
+        n.wifi = Plan.WIFI_UNPOWERED;
+        n.wifiModule = null;
+        eq("choice: none", true, Plan.first(n).current.guide.contains("Wi-Fi 모듈: none\n드라이버 펌웨어: 4339a0 6.37.32\n차량의 Wi-Fi 모듈이 none 입니다. 시도는 가능하지만 실패할 수 있습니다."));
+        eq("choice: none can still try", Plan.A_STOCK, Plan.first(n).current.action);
+        n.wifi = null;
+        n.wifiFirmware = null;
+        eq("choice: no driver, dongle only", Plan.A_DONGLE, Plan.first(n).current.action);
+        eq("choice: no driver, one button", null, Plan.first(n).altAction);
+        eq("choice: no driver says why", true, Plan.first(n).current.guide.contains("드라이버가 없어"));
+        n.nemesis = "1.17.0";
+        eq("choice: prerequisites first", Plan.Kind.BLOCKED, Plan.first(n).current.kind);
+        n = unit("1.17.1", "hmgapi", "1.1.0", "usbwifi.hotspot", "1.5.16");
+        n.wifiPath = null;
+        n.wifi = Plan.WIFI_SEEN;
+        eq("earlier dongle user: not asked", false, Plan.choosing(n));
+        n = unit("1.17.1", "hmgapi", "1.1.0", Plan.STOCK, Plan.STOCK_VER);
+        n.wifiPath = null;
+        eq("beta1 stock user: not asked", false, Plan.choosing(n));
+        eq("beta1 stock user: built-in way", true, Plan.stock(n));
+
         Plan.Facts f = unit("1.17.1", "hmgapi", "1.1.0");
+        f.wifiPath = Plan.PATH_STOCK;
         f.wifi = Plan.WIFI_UNPOWERED;
         Plan.Screen s = Plan.screen(f);
         eq("driver only: the built-in way", true, Plan.stock(f));
@@ -122,6 +158,10 @@ public final class PlanCheck {
         eq("stock 1: says no dongle needed", true, s.current.guide.contains("무선랜카드(AX900mini)는 필요 없습니다"));
         eq("stock 1: Android Auto named", true, s.current.guide.contains("Android Auto"));
         eq("stock 1: the dongle way offered", Plan.A_DONGLE, s.altAction);
+        f.queueFailed = "5 " + Plan.STOCK;
+        eq("stock refused: the error first", Plan.A_RETRY, cur(f).action);
+        eq("stock refused: the dongle way offered", Plan.A_DONGLE, Plan.screen(f).altAction);
+        f.queueFailed = null;
         for (Plan.Step row : s.steps) noDongleWords("stock row " + row.title, row);
         eq("chip seen: says found", true, Plan.first(f).current.guide.contains("내장 Wi-Fi를 찾았습니다"));
         eq("chip seen: check row not done before install", Plan.Kind.TODO, Plan.screen(f).steps.get(3).kind);
@@ -167,7 +207,8 @@ public final class PlanCheck {
         eq("check early: first screen opens status", "설치 상태 확인", Plan.first(f).current.button);
         f.uptime = Plan.WIFI_WAIT_SECONDS;
         eq("no chip after the wait: to the dongle", Plan.A_NOCHIP, cur(f).action);
-        eq("no chip: says so", true, cur(f).guide.startsWith("내장 Wi-Fi가 인식되지 않았습니다."));
+        eq("no chip: says so", true, cur(f).guide.startsWith("내장 Wi-Fi를 켜지 못했습니다.\n원인: "));
+        eq("no chip: buy a dongle", true, cur(f).guide.contains("AX900mini 무선랜카드를 구매해 주세요"));
         eq("no chip: one button", null, Plan.screen(f).altAction);
         f.wifiOn = false;
         eq("feature off: not blamed on the car", Plan.A_REFRESH, cur(f).action);
@@ -230,10 +271,12 @@ public final class PlanCheck {
 
         // the built-in way refuses what the stock package's depends refuses
         f = unit("1.17.1", "hmgapi", "1.1.0", "hmgapi.wireless-carplay-aa", "2.2.0");
+        f.wifiPath = Plan.PATH_STOCK;
         f.wifi = Plan.WIFI_SEEN;
         eq("upstream CarPlay blocks the stock way", Plan.Kind.BLOCKED, cur(f).kind);
         noDongleWords("stock conflict", cur(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.STOCK, "1.0.99.3");
+        f.wifiPath = null;
         f.stockName = Plan.STOCK_NAME;
         protectedPackage("future Stock AP + AA", f);
 
