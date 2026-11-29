@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 1.0.2 USB from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 1.0.3 USB from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -15,11 +15,13 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-DATE = (2026, 11, 28, 0, 0, 0)
+DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.2"
-COMPONENT_VERSION = "1.0.1"  # DL3 Wireless LAN AP and CarPlay stay 1.0.1 in setup 1.0.2
-COMPONENTS = REPO / "releases/dl3-components-1.0.1"
+SETUP_VERSION = "1.0.3"
+# Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
+HOTSPOT_VERSION = "1.0.1"
+CARPLAY_VERSION = "1.0.2"
+COMPONENTS = REPO / "releases/dl3-components-1.0.2"
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
@@ -129,7 +131,7 @@ def check_signed_mod(carplay):
         manifest_bytes = mod.read("META-HMGAPI/manifest.json")
         manifest = json.loads(manifest_bytes)
         signature = base64.b64decode(mod.read("META-HMGAPI/signature").strip(), validate=True)
-        if (manifest.get("id"), manifest.get("version")) != (MOD_ID, COMPONENT_VERSION):
+        if (manifest.get("id"), manifest.get("version")) != (MOD_ID, CARPLAY_VERSION):
             sys.exit("Wrong signed CarPlay id or version")
         # The wrapper checksum pins the release. Verify that the signature and every
         # member carried into the USB also agree with the embedded HMG-API manifest.
@@ -141,7 +143,7 @@ def check_signed_mod(carplay):
             sys.exit("CarPlay mod contents differ from signed manifest")
         descriptor = json.loads(mod.read("mod.json"))
         if (descriptor.get("id"), descriptor.get("name"), descriptor.get("version")) != (
-                MOD_ID, "DL3 Wireless CarPlay", COMPONENT_VERSION):
+                MOD_ID, "DL3 Wireless CarPlay", CARPLAY_VERSION):
             sys.exit("Wrong CarPlay descriptor id, name or version")
     with tempfile.TemporaryDirectory() as directory:
         key = Path(directory) / "public.der"
@@ -209,20 +211,20 @@ def main():
     hotspot, carplay = read_components()
     home = integrated_home()
     want = plan_constants()
-    for raw, package_id, name, version in ((hotspot, HOTSPOT, "DL3 Wireless LAN AP", COMPONENT_VERSION),
-                                           (carplay, CARPLAY, "DL3 Wireless CarPlay", COMPONENT_VERSION),
+    for raw, package_id, name, version in ((hotspot, HOTSPOT, "DL3 Wireless LAN AP", HOTSPOT_VERSION),
+                                           (carplay, CARPLAY, "DL3 Wireless CarPlay", CARPLAY_VERSION),
                                            (home, "kr.drive.home", "드라이브 홈", want["home"])):
         fields = meta(raw)
         if (fields.get("id"), fields.get("name"), fields.get("package-version")) != (
                 package_id, name, version):
             sys.exit(f"Wrong NEMESIS id, name or version in {package_id}")
-    for key, package in (("hotspot", hotspot), ("carplay", carplay)):
+    for key, package, version in (("hotspot", hotspot, HOTSPOT_VERSION), ("carplay", carplay, CARPLAY_VERSION)):
         dependencies = set(meta(package).get("depends", "").split(","))
         conflicts = sorted(item[1:].partition("@")[0] for item in dependencies if item.startswith("!"))
-        if (COMPONENT_VERSION, conflicts) != want[key]:
+        if (version, conflicts) != want[key]:
             sys.exit(f"Plan.java {key} version or conflicts differ from the package")
         if key == "carplay":
-            required = {f"hmgapi@>={want['hmgapi']}", f"{HOTSPOT}@>={COMPONENT_VERSION}"}
+            required = {f"hmgapi@>={want['hmgapi']}", f"{HOTSPOT}@>={HOTSPOT_VERSION}"}
             if not required.issubset(dependencies):
                 sys.exit("Missing HMG-API or LAN AP dependency in the CarPlay package")
     check_signed_mod(carplay)
