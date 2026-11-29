@@ -4,7 +4,7 @@
 db=${DL3_TEST_ROOT:-}/data/nemesis
 package="$PWD/packages/dl3.setup.zip"
 want='@SETUP_VERSION@'
-want_code=8
+want_code=9
 
 stop() { echo "$*" >&2; exit 1; }
 
@@ -136,8 +136,8 @@ REGISTRY
             echo "이미 DL3 통합 설치 $want (코드 $want_code)입니다."; return 0
         fi
         case "$current/$build" in
-            # The released 1.0.1 (codes 6 and 7): NEMESIS updates it in place through the queue (Claude, 1.0.2).
-            1.0.1/1.0.1/6|1.0.1/1.0.1/7) upgrade=$build ;;
+            # The released 1.0.1 (codes 6 and 7) and 1.0.2 (code 8): NEMESIS updates it in place through the queue (Claude, 1.0.2·1.0.3).
+            1.0.1/1.0.1/6|1.0.1/1.0.1/7|1.0.2/1.0.2/8) upgrade=$build ;;
             1.0.1/1.0.1/2|1.0.2/1.0.2/3|1.0.3/1.0.3/4|1.0.4/1.0.4/5)
                 stop "이전 DL3 통합 설치가 등록되어 있습니다. 자동 교체를 중단했습니다. 기존 설치기 제거가 필요하면 NEMESIS 매니저에서 DL3 통합 설치 항목만 확인해 주세요." ;;
             *) stop "등록 상태와 Android 빌드를 확인해 주세요. 기존 설치기를 보존했습니다." ;;

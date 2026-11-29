@@ -14,10 +14,10 @@ import java.util.Map;
  */
 final class Plan {
     static final String SELF = "dl3.setup";
-    static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0-rc.10";
+    static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0";   // 1.0.99.10 is 1.1.0-rc.10, the same code as 1.1.0
     static final String NEMESIS_MIN = "1.17.1";
     static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
-    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.1", CARPLAY_NAME = "DL3 Wireless CarPlay", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.2", CARPLAY_NAME = "DL3 Wireless CarPlay", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String HOME = "kr.drive.home", HOME_VER = "1.0.4", HOME_NAME = "드라이브 홈";
 
     static final String OLD_HOTSPOT = "DL3 USB Wi-Fi Hotspot";
@@ -102,7 +102,7 @@ final class Plan {
         Screen unknown = pending(f, false);
         if (unknown != null) return unknown;
         Screen s = new Screen();
-        // HMG-API 1.1.0-rc.10 and NEMESIS 1.17.1 are prerequisites the owner installs: not steps here (see first())
+        // HMG-API 1.1.0 (or 1.1.0-rc.10) and NEMESIS 1.17.1 are prerequisites the owner installs: not steps here (see first())
         String hs = f.pkgs.get(HOTSPOT), cp = f.pkgs.get(CARPLAY), home = f.pkgs.get(HOME), t, c;
 
         t = HOTSPOT_NAME + " " + HOTSPOT_VER;
@@ -120,7 +120,8 @@ final class Plan {
         else if (cp != null && legacyCarplay(f)) {
             carplay = blocked(t, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
                     + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
-        } else if (cp != null) carplay = unsupported(t, cp);
+        } else if (cp != null && currentSignerCarplay(f)) carplay = put(t, cp, CARPLAY_VER, "업스트림 2.2.0 정식판 기준으로 바뀝니다. 기능은 같습니다.", CARPLAY_NAME, CARPLAY);
+        else if (cp != null) carplay = unsupported(t, cp);
         else if (c != null) carplay = blocked(t, removeGuide(c));
         else carplay = put(t, null, CARPLAY_VER, "아이폰을 무선으로 연결하고 계기판에서 길안내를 볼 수 있습니다.\n처음 연결할 때는 안전한 곳에 주차한 뒤 아이폰의 Wi-Fi와 Bluetooth를 켜 주세요.", CARPLAY_NAME, CARPLAY);
         s.steps.add(carplay);
@@ -179,6 +180,12 @@ final class Plan {
                 "1.5.3", "1.9", "1.9.1", "1.98.1", "1.98.2", "1.98.3", "2.0.0").contains(version);
     }
 
+    /** 1.0.1 (upstream 2.2.0-rc.9) has the same signer as 1.0.2 (2.2.0): NEMESIS updates it in place (Claude, 1.0.3). */
+    private static boolean currentSignerCarplay(Facts f) {
+        return CARPLAY_NAME.equals(f.carplayName) && "1.0.1".equals(f.pkgs.get(CARPLAY))
+                && hasDependency(f, HOTSPOT + "@>=1.0.1") && hasDependency(f, HMGAPI + "@>=1.0.99.10");
+    }
+
     private static boolean legacyHotspot(Facts f) {
         return OLD_HOTSPOT.equals(f.hotspotName)
                 && Arrays.asList("1.5.12", "1.5.14", "1.5.15", "1.5.16").contains(f.pkgs.get(HOTSPOT));
@@ -197,9 +204,12 @@ final class Plan {
         List<String> updates = new ArrayList<String>();
         if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + HOTSPOT_VER);
         String home = f.pkgs.get(HOME);
+        if (currentSignerCarplay(f)) updates.add(CARPLAY_NAME + " " + f.pkgs.get(CARPLAY) + " → " + CARPLAY_VER);
         if (legacyHome(f)) updates.add("드라이브 홈 " + home + " → " + HOME_VER);
         if (updates.isEmpty()) return null;
-        return updates.size() == 1 ? updates.get(0) : updates.get(0) + "\n" + updates.get(1);
+        StringBuilder text = new StringBuilder();
+        for (String u : updates) text.append(text.length() == 0 ? "" : "\n").append(u);
+        return text.toString();
     }
 
     /** Remove: the reverse, one press each. HMG-API and NEMESIS stay: removing HMG-API has left a unit stuck at boot. */
@@ -238,7 +248,7 @@ final class Plan {
         return f.pkgs.containsKey(CARPLAY) || f.pkgs.containsKey(HOTSPOT) || f.pkgs.containsKey(HOME) || Boolean.TRUE.equals(f.allowNetwork);
     }
 
-    /** The prerequisites: HMG-API 1.1.0-rc.10 and NEMESIS 1.17.1, both installed by the owner. */
+    /** The prerequisites: HMG-API 1.1.0 or newer (1.1.0-rc.10 too) and NEMESIS 1.17.1, both installed by the owner. */
     static boolean ready(Facts f) {
         String hm = f.pkgs.get(HMGAPI);
         return hm != null && cmp(hm, HMGAPI_VER) >= 0 && f.nemesis != null && cmp(f.nemesis, NEMESIS_MIN) >= 0;

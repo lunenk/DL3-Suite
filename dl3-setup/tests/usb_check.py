@@ -42,7 +42,7 @@ with TemporaryDirectory() as temp:
     tool.mkdir()
     env = dict(os.environ, PATH=f"{tool}:{os.environ['PATH']}", DL3_TEST_ROOT=temp)
     (root / "data/hmgapi").mkdir(parents=True)
-    (root / "data/hmgapi/installed.txt").write_text("version 1.1.0-rc.10\n")
+    (root / "data/hmgapi/installed.txt").write_text("version 1.1.0\n")
     (tool / "getprop").write_text("#!/bin/sh\necho DL3HEV22.KOR.0000.V039.001.260902\n")
     (tool / "nemesis").write_text("""#!/bin/sh
 cd "$DL3_TEST_ROOT" || exit 1
@@ -52,7 +52,7 @@ case "$1:$2" in
     pkg-info:*)
         case "$2" in
             dl3.setup) v=$(cat version) || exit 1 ;;
-            */packages/dl3.setup.zip) v=1.0.2 ;;
+            */packages/dl3.setup.zip) v=1.0.3 ;;
             dl3.carplay.hotspot|hmgapi.k5-dl3-usb-carplay|kr.drive.home) cat "meta-$2" 2>/dev/null; exit $? ;;
             *) exit 1 ;;
         esac
@@ -68,8 +68,8 @@ case "$1:$2" in
                 cp release/dl3.setup/app/DL3Setup.apk data/app/kr.dl3.setup-1.apk
                 echo 'dl3.setup|DL3 통합 설치|0|application' >> data/nemesis/packages.db
             fi
-            echo 1.0.2 > version
-            echo "1.0.2 8" > android-build
+            echo 1.0.3 > version
+            echo "1.0.3 9" > android-build
         fi
         ;;
     *) exit 1 ;;
@@ -162,7 +162,7 @@ echo "    versionName=$name"
             # The released 1.0.1 (code 7) is updated in place through the NEMESIS queue.
             device(f"echo 1.0.1 > {remote}/version && echo '1.0.1 7' > {remote}/android-build")
             device(start)
-            assert "1.0.1 → 1.0.2 업데이트" in report() and "1.0.2 설치 완료" in report(), report()
+            assert "1.0.1 → 1.0.3 업데이트" in report() and "1.0.3 설치 완료" in report(), report()
             device(start)
             assert "이미" in report()
             device(f"cd {remote} && cp three.db data/nemesis/packages.db")
@@ -171,7 +171,7 @@ echo "    versionName=$name"
             held("등록되지 않은 Android")
             device(f"cd {remote} && rm android-build")
             device(start)
-            assert "1.0.2 설치 완료" in report()
+            assert "1.0.3 설치 완료" in report()
             device(f"cmp {remote}/before.db {remote}/usb/DL3-packages-before-2.db")
             device(start)
             assert "이미" in report() and device(f"cat {remote}/calls").count("queue add") == 2
@@ -200,13 +200,13 @@ echo "    versionName=$name"
         version.write_text(registry + "\n")
         android.write_text(build + "\n")
         run(False, 0, "기존 설치기를 보존")
-    # The released 1.0.1 (codes 6 and 7) is updated in place through the NEMESIS queue, with a backup.
-    for code in ("6", "7"):
-        version.write_text("1.0.1\n")
-        android.write_text(f"1.0.1 {code}\n")
-        run(True, 1, "1.0.1 → 1.0.2 업데이트")
+    # The released 1.0.1 (codes 6 and 7) and 1.0.2 (code 8) are updated in place through the NEMESIS queue, with a backup.
+    for label, code in (("1.0.1", "6"), ("1.0.1", "7"), ("1.0.2", "8")):
+        version.write_text(label + "\n")
+        android.write_text(f"{label} {code}\n")
+        run(True, 1, f"{label} → 1.0.3 업데이트")
         assert (usb / "DL3-packages-before-1.db").read_bytes() == full and db.read_bytes() == full
-        assert android.read_text() == "1.0.2 8\n"
+        assert android.read_text() == "1.0.3 9\n"
         run(True, 0, "이미 DL3 통합 설치")
         for backup in usb.glob("DL3-packages-before-*.db"):
             backup.unlink()
@@ -241,7 +241,7 @@ echo "    versionName=$name"
     run(False, 1, "작업 7 중단")
     (root / "fail-job").unlink()
     (root / "queue").write_text("")
-    run(True, 1, "1.0.2 설치 완료")
+    run(True, 1, "1.0.3 설치 완료")
     assert set(db.read_text().splitlines()) == set(full.decode().splitlines())
     assert (usb / "DL3-packages-before-1.db").read_bytes() == initial
     assert (usb / "DL3-packages-before-2.db").read_bytes() == initial
@@ -253,6 +253,15 @@ echo "    versionName=$name"
     (root / "nemesis-version").write_text("1.17.0\n")
     run(False, 0, "NEMESIS 1.17.1 이상")
     (root / "nemesis-version").unlink()
+    # HMG-API 1.1.0 (2026-11-29): rc.10 (the same code) and 1.1.0 or later pass; older ones are refused.
+    hmg = root / "data/hmgapi/installed.txt"
+    for v in ("1.1.0-rc.9", "1.1.0-rc.8", "1.1.0-beta.2", "1.0.2"):
+        hmg.write_text(f"version {v}\n")
+        run(False, 0, "HMG-API 버전은 1.1.0 이상")
+    for v in ("1.1.0-rc.10", "1.1.0", "1.1.1", "1.2.0"):
+        hmg.write_text(f"version {v}\n")
+        run(True, 0, "이미 DL3 통합 설치")
+    hmg.write_text("version 1.1.0\n")
 
     # An independent installation may appear after the first inventory read.
     shutil.rmtree(apps / "dl3.setup")
