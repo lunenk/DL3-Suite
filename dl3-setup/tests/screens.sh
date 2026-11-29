@@ -32,6 +32,7 @@ state() {
     printf '%b' "$2" > "$tmp/pkgs"
     printf '%b' "$3" > "$tmp/queue"
     if [ "$4" = yes ]; then echo '{"overrides":{"allow_network":["k5-dl3-usb-carplay"]}}' > "$tmp/hmgapi.json"
+    elif [ "$4" = stock ]; then echo '{"overrides":{"allow_network":["dl3-stock-ap-aa"]}}' > "$tmp/hmgapi.json"
     else echo '{"overrides":{}}' > "$tmp/hmgapi.json"; fi
     printf 'dl3.setup|DL3 통합 설치|0|application\nusb-handler|USB Handler|1|service\nnemesis.update-monitor|Update Monitor|1|service\n' > "$tmp/packages.db"
     cut -d '|' -f1-4 "$tmp/pkgs" >> "$tmp/packages.db"
@@ -217,4 +218,31 @@ state 1.17.1 "$hmg$ap$cp" '' no
 shot "install-4-home" started "드라이브 홈 설치"
 state 1.17.1 "$hmg$ap$cp$home" '' no
 shot "install-5-network" started "연결 허용"
+# Built-in Wi-Fi found, maybe there, or not there (Claude, 2026-11-29): which packages the setup puts on.
+# The chip is faked the way Setup.builtInWifi() looks for it: HMG-API's wifi-chip file, or the Broadcom driver only.
+stock='hmgapi.dl3-stock-ap-aa|DL3 Stock AP + AA|0|application|1.0.99.1|hmgapi@>=1.0.99.10\n'
+driver=/system/wifi/bcmdhd.ko feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
+adb shell pm clear kr.dl3.setup >/dev/null
+adb shell "mkdir -p /data/hmgapi/public && : > /data/hmgapi/public/wifi-chip && chmod 755 /data/hmgapi /data/hmgapi/public && chmod 644 /data/hmgapi/public/wifi-chip"
+state 1.17.1 "$hmg" '' no
+shot "wifi-found-1-start" "" "설치 시작"
+shot "wifi-found-2-stock" started "DL3 Stock AP + AA 설치"
+state 1.17.1 "$hmg$stock" '' no
+shot "wifi-found-3-home" started "드라이브 홈 설치"
+state 1.17.1 "$hmg$stock$home" '' no
+shot "wifi-found-4-network" started "연결 허용"
+state 1.17.1 "$hmg$stock$home" '' stock
+shot "wifi-found-5-done" started "설치 완료"
+adb shell "rm /data/hmgapi/public/wifi-chip; mkdir -p /system/wifi && : > $driver && chmod 644 $driver"
+state 1.17.1 "$hmg" '' no
+shot "wifi-maybe-1-start" "" "설치 시작"
+# after the restart: the hotspot feature is on, three minutes have passed, and still no chip
+adb shell ": > $feature && chmod 644 $feature"
+state 1.17.1 "$hmg$stock$home" '' stock
+shot "wifi-maybe-2-nochip" started "무선랜카드로 설치"
+adb shell "rm $driver $feature"
+adb shell pm clear kr.dl3.setup >/dev/null
+state 1.17.1 "$hmg" '' no
+shot "wifi-none-1-start" "" "설치 시작"
+shot "wifi-none-2-lan-ap" started "DL3 Wireless LAN AP 설치"
 adb shell wm size reset; adb shell wm density reset
