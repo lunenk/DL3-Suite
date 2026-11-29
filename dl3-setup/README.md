@@ -48,6 +48,12 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 부품: `releases/dl3-components-1.1.0-beta.3/`(`tools/carplay_beta3_component.py`가 beta2 부품에서 hooks.jar·문구·버전만 바꿔 다시 서명). Stock AP는 beta2 그대로.
 - 설치 앱 1.0.99.3(코드 13): beta2 CarPlay + AA(1.0.99.2)가 있으면 업데이트 단계를 넣습니다(`Plan.beta2Carplay`). Stock AP·드라이브 홈은 beta2 버전 그대로입니다.
 
+## beta4: 계기판 속도를 CarPlay에 (Claude, 2026-11-30)
+
+- `hmgapi.k5-dl3-usb-carplay` 1.1.0-beta.4(NEMESIS 1.0.99.4): 시험 설정 `pascd_display_speed`(기본 꺼짐, [카플레이 전용]). 켜면 DiPO가 CarPlay에 보내는 PASCD 문장의 속도(MICOM 차속)를 계기판 표시 속도(BCMService `getSpeed_KMHUnit`)로 바꿉니다. 켤 때마다 한 부팅만 동작합니다(사용자 안전 규칙). 소스는 lunenk/DL3HEV-Nemesis-CarPlay-TBT `claude/project-thread-48ydph`(`dipo/PascdSpeed.java`·`PascdWrap.java`·`PascdSentence.java`·`OneBoot.java`, 호스트 검사 `tools/pascd`), hooks.jar는 그 브랜치 CI 빌드입니다.
+- 부품: `releases/dl3-components-1.1.0-beta.4/`(`tools/carplay_beta4_component.py`가 beta3 부품에서 hooks.jar·설정 하나·문구·버전만 바꿔 다시 서명). Stock AP는 beta2 그대로.
+- 설치 앱 1.0.99.4(코드 14): beta2·beta3 CarPlay + AA(1.0.99.2, 1.0.99.3)가 있으면 업데이트 단계를 넣습니다(`Plan.betaCarplay`). USB는 통합 설치 1.0.99.3(코드 13)도 업데이트합니다.
+
 ## 빌드와 검사
 
 ```sh

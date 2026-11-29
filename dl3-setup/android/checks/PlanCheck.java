@@ -150,7 +150,7 @@ public final class PlanCheck {
         eq("stock rows", 5, s.steps.size());
         eq("check row not done before install", Plan.Kind.TODO, s.steps.get(4).kind);
         eq("stock row", "DL3 Stock AP 1.1.0-beta.2", s.steps.get(0).title);
-        eq("CarPlay + AA row second", "DL3 Wireless CarPlay + AA 1.1.0-beta.3", s.steps.get(1).title);
+        eq("CarPlay + AA row second", "DL3 Wireless CarPlay + AA 1.1.0-beta.4", s.steps.get(1).title);
         eq("check row last", Plan.WIFI_CHECK, s.steps.get(4).title);
         eq("stock 1: Stock AP", Plan.STOCK, s.current.pkg);
         eq("stock 1: install", Plan.A_INSTALL, s.current.action);
@@ -512,7 +512,7 @@ public final class PlanCheck {
 
         // which rows the right side is about
         Plan.Screen sc = Plan.screen(unit("1.17.1", Plan.HMGAPI, Plan.HMGAPI_VER, Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "2.1.0"));
-        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay + AA 1.1.0-beta.3", marked(sc));
+        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay + AA 1.1.0-beta.4", marked(sc));
         sc = Plan.screen(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("install marks one package", 1, count(sc));
 
@@ -564,27 +564,32 @@ public final class PlanCheck {
             f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, v, Plan.HOME, Plan.HOME_VER);
             f.carplayName = Plan.CARPLAY_NAME_102;
             f.carplayDepends = Plan.HOTSPOT + "@>=1.0.1,hmgapi@>=1.0.99.10,!wireless.projection";
-            eq("CarPlay " + v + " update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.3 업데이트", cur(f).title);
+            eq("CarPlay " + v + " update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.4 업데이트", cur(f).title);
             eq("CarPlay " + v + " update button", "DL3 Wireless CarPlay + AA 업데이트", cur(f).button);
-            eq("CarPlay " + v + " update says from what", true, cur(f).guide.contains("현재 버전 " + v + "에서 1.1.0-beta.3 버전으로"));
-            eq("CarPlay " + v + " listed", "DL3 Wireless CarPlay " + v + " → DL3 Wireless CarPlay + AA 1.1.0-beta.3", Plan.updates(f));
+            eq("CarPlay " + v + " update says from what", true, cur(f).guide.contains("현재 버전 " + v + "에서 1.1.0-beta.4 버전으로"));
+            eq("CarPlay " + v + " listed", "DL3 Wireless CarPlay " + v + " → DL3 Wireless CarPlay + AA 1.1.0-beta.4", Plan.updates(f));
         }
-        // beta3 (Claude, 2026-11-30): beta2's CarPlay + AA (1.0.99.2) updates in place to beta3, on both ways
-        {
-            Plan.Facts b = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.99.2", Plan.HOME, Plan.HOME_VER);
+        // beta3/beta4 (Claude, 2026-11-30): beta2's and beta3's CarPlay + AA (1.0.99.2, 1.0.99.3) update in place to beta4, on both ways
+        for (String[] v : new String[][]{{"1.0.99.2", "1.1.0-beta.2"}, {"1.0.99.3", "1.1.0-beta.3"}}) {
+            Plan.Facts b = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, v[0], Plan.HOME, Plan.HOME_VER);
             b.carplayName = Plan.CARPLAY_NAME;
             b.carplayDepends = "hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa";
-            eq("beta2 CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.3 업데이트", cur(b).title);
-            eq("beta2 CarPlay + AA update says from what", true, cur(b).guide.contains("현재 버전 1.1.0-beta.2에서 1.1.0-beta.3 버전으로"));
-            eq("beta2 CarPlay + AA update says why", true, cur(b).guide.contains("Android Auto"));
-            eq("beta2 CarPlay + AA listed", "DL3 Wireless CarPlay + AA 1.1.0-beta.2 → 1.1.0-beta.3", Plan.updates(b));
+            eq(v[1] + " CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.4 업데이트", cur(b).title);
+            eq(v[1] + " CarPlay + AA update says from what", true, cur(b).guide.contains("현재 버전 " + v[1] + "에서 1.1.0-beta.4 버전으로"));
+            eq(v[1] + " CarPlay + AA update says why (cluster speed)", true, cur(b).guide.contains("계기판 표시 속도"));
+            eq(v[1] + " CarPlay + AA update mentions AA ramps only from beta2", "1.0.99.2".equals(v[0]), cur(b).guide.contains("Android Auto"));
+            eq(v[1] + " CarPlay + AA listed", "DL3 Wireless CarPlay + AA " + v[1] + " → 1.1.0-beta.4", Plan.updates(b));
+            b.carplayDepends = "!hmgapi.dl3-stock-ap-aa";
+            eq(v[1] + " without the HMG-API floor: not this package's update", null, Plan.updates(b));
+            b.carplayDepends = "hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa";
             b.pkgs.put(Plan.CARPLAY, Plan.CARPLAY_VER);
-            eq("beta3 CarPlay + AA installed: nothing to update", null, Plan.updates(b));
+            eq("beta4 CarPlay + AA installed: nothing to update", null, Plan.updates(b));
+            eq("beta4 CarPlay + AA installed: row done", Plan.Kind.DONE, Plan.first(b).steps.get(1).kind);
         }
         f.pkgs.put(Plan.HOME, "1.0.2");
         f.hotspotName = Plan.OLD_HOTSPOT;
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
-        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.3\n드라이브 홈 1.0.2 → 1.1.0-beta.2", Plan.updates(f));
+        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.0.1\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.4\n드라이브 홈 1.0.2 → 1.1.0-beta.2", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
         f.carplayName = Plan.OLD_CARPLAY;
         eq("1.0.1 under another name: not updated", null, Plan.updates(f));
@@ -597,7 +602,7 @@ public final class PlanCheck {
         st = Plan.first(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.0.1", st.steps.get(0).title);
-        eq("CarPlay label", "DL3 Wireless CarPlay + AA 1.1.0-beta.3", st.steps.get(1).title);
+        eq("CarPlay label", "DL3 Wireless CarPlay + AA 1.1.0-beta.4", st.steps.get(1).title);
         eq("Drive Home label", "드라이브 홈 1.1.0-beta.2", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));
