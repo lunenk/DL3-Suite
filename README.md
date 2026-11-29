@@ -1,5 +1,13 @@
 # DL3 Suite
 
+> **🧪 테스트 빌드: 순정 Wi-Fi 모듈 + Android Auto ([DL3 Suite 1.1.0-beta.2](https://github.com/lunenk/DL3-Suite/releases/tag/v1.1.0-beta.2), 시험판)**
+>
+> 무선랜카드 없이 **차량 내장 Wi-Fi 모듈(순정 AP)**로 무선 CarPlay와 **무선 Android Auto**를 쓰는 시험판입니다. 만든 사람의 차량에는 내장 Wi-Fi 모듈이 없어 직접 시험하지 못했습니다. **실차 확인 전이며, 사용자 피드백이 꼭 필요합니다.**
+>
+> - 설치 앱 첫 화면에서 ‘순정 Wi-Fi 모듈 있음’ 또는 ‘AX900mini 있음’을 고릅니다. 내장 Wi-Fi를 켜지 못하면 원인을 보여 주고 무선랜카드 설치로 넘어가게 안내합니다.
+> - 써 보신 분은 [Issues](https://github.com/lunenk/DL3-Suite/issues)에 차종·펌웨어, 첫 화면의 Module Version 값, 고른 방식, 결과(CarPlay·Android Auto 연결 여부, 막힌 단계와 화면 문구)를 남겨 주세요.
+> - 시험판이므로 설치나 사용 중 생기는 문제는 사용자 본인의 책임입니다. 안정 버전은 아래 1.0.x 안내를 따르세요.
+
 K5 DL3 순정 내비게이션(Gen5W, NEMESIS)에 무선 CarPlay를 쓰기 위한 설치 묶음입니다.
 홈 런처, 무선 CarPlay, USB 무선랜 동글 지원을 DL3에 맞게 최적화하고 꼭 필요한 기능만 남겨 가볍게 만들었습니다.
 USB 하나로 설치하며, 차량 화면의 ‘DL3 통합 설치’ 앱이 단계마다 무엇을 누를지 알려 줍니다.
