@@ -253,12 +253,12 @@ echo "    versionName=$name"
     (root / "nemesis-version").write_text("1.17.0\n")
     run(False, 0, "NEMESIS 1.17.1 이상")
     (root / "nemesis-version").unlink()
-    # HMG-API 1.1.0 (2026-11-29): its rcs, rc.10 included, are refused; 1.1.0 and later pass.
+    # HMG-API 1.1.0 (2026-11-29): rc.10 (the same code) and 1.1.0 or later pass; older ones are refused.
     hmg = root / "data/hmgapi/installed.txt"
-    for v in ("1.1.0-rc.10", "1.1.0-rc.8", "1.0.2"):
+    for v in ("1.1.0-rc.9", "1.1.0-rc.8", "1.1.0-beta.2", "1.0.2"):
         hmg.write_text(f"version {v}\n")
         run(False, 0, "HMG-API 버전은 1.1.0 이상")
-    for v in ("1.1.0", "1.1.1", "1.2.0"):
+    for v in ("1.1.0-rc.10", "1.1.0", "1.1.1", "1.2.0"):
         hmg.write_text(f"version {v}\n")
         run(True, 0, "이미 DL3 통합 설치")
     hmg.write_text("version 1.1.0\n")

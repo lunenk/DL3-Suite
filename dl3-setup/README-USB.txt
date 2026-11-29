@@ -7,7 +7,7 @@ DL3 통합 설치 1.0.3
 
 설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.
 
-이 USB에는 DL3 Wireless LAN AP 1.0.1, DL3 Wireless CarPlay 1.0.2, 드라이브 홈 1.0.4가 들어 있습니다. 대상은 국내형 K5 DL3, DL322, DL3HEV, DL3HEV22의 260902 펌웨어입니다. NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨)과 HMG-API 1.1.0 이상이 필요합니다. 1.1.0-rc.10은 정식판 1.1.0으로 덮어 설치한 뒤 진행하세요. 설치는 주차 상태에서 진행하세요.
+이 USB에는 DL3 Wireless LAN AP 1.0.1, DL3 Wireless CarPlay 1.0.2, 드라이브 홈 1.0.4가 들어 있습니다. 대상은 국내형 K5 DL3, DL322, DL3HEV, DL3HEV22의 260902 펌웨어입니다. NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨)과 HMG-API 1.1.0 이상이 필요합니다(1.1.0과 코드가 같은 1.1.0-rc.10도 사용할 수 있습니다). 설치는 주차 상태에서 진행하세요.
 
 설치 USB 준비
 1. 바깥 ZIP을 FAT32 USB 최상위에 풉니다. NEMESIS.data, start-setup.sh, scripts, packages가 바로 보여야 합니다. packages 안의 ZIP은 그대로 둡니다.

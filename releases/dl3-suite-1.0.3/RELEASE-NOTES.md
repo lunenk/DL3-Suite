@@ -6,17 +6,22 @@ K5 DL3(Gen5W, NEMESIS)용 DL3 통합 설치 1.0.3입니다. USB 하나로 아래
 | DL3 Wireless CarPlay | 1.0.2 |
 | 드라이브 홈 | 1.0.4 |
 
-**변경 사항**
-- HMG-API 요구 버전을 **1.1.0 정식판**으로 바꿨습니다. HMG-API 1.1.0은 업스트림 릴리스 노트에 1.1.0-rc.10과 코드가 같고 버전과 릴리스 노트만 바뀌었다고 적혀 있습니다. rc10을 쓰는 차량은 HMG-API 1.1.0으로 덮어 설치한 뒤 이 USB를 쓰세요. rc10에서는 USB와 설치 앱이 설치를 시작하지 않고 1.1.0이 필요하다고 안내합니다.
-- DL3 Wireless CarPlay 1.0.2: HMG-API 1.1.0이 필요하다는 것만 바뀌었고 기능은 1.0.1과 같습니다. 1.0.1과 서명이 같아 지우지 않고 그 위에 업데이트됩니다.
-- 통합 설치 1.0.1·1.0.2가 있는 차량은 새 USB를 꽂으면 통합 설치 앱이 1.0.3으로 업데이트됩니다. 무선랜 AP 1.0.1, 드라이브 홈 1.0.4는 그대로입니다.
+**DL3 Wireless CarPlay 1.0.2**는 업스트림 [Wireless CarPlay + Android Auto 2.2.0](https://github.com/Open-HMG/hmgapi-wireless-cp-aa/releases/tag/v2.2.0)을 바탕으로 합니다. 업스트림 2.2.0은 2.2.0-rc.9와 같은 코드이고, 1.0.1도 이 코드를 썼으므로 차량에서 바뀌는 것은 없습니다. [HMG-API 1.1.0](https://github.com/Open-HMG/HMG-API/releases/tag/v1.1.0) 이상이 필요합니다. HMG-API 1.1.0은 1.1.0-rc.10과 같은 코드라서 rc10도 그대로 쓸 수 있습니다.
 
-**설치 전에 필요한 것:** HMG-API 1.1.0, NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨), ipTIME AX900mini, FAT32 USB
+이 묶음에서 업스트림과 다르게 바꾼 것은 두 가지입니다.
+- 계기판·HUD 길 안내(TBT) 설정: 순정 내비 방식 길 안내(`tbt_fit`), 항상 근거리 화면(`dl3_always_near`)
+- 직접 만든 무선랜 AP 서비스(DL3 Wireless LAN AP, ipTIME AX900mini)
+
+**변경 사항**
+- 기준 버전을 업스트림 정식판으로 바꿨습니다: Wireless CarPlay + Android Auto 2.2.0, HMG-API 1.1.0 이상.
+- DL3 Wireless CarPlay 1.0.2: 패키지 설명과 설정 안내의 기준 버전 표기만 바뀌었고 코드는 1.0.1과 같습니다. 1.0.1과 서명이 같아 지우지 않고 그 위에 업데이트됩니다.
+- 통합 설치 1.0.1·1.0.2가 있는 차량은 새 USB를 꽂으면 통합 설치 앱이 1.0.3으로 업데이트됩니다. 무선랜 AP 1.0.1과 드라이브 홈 1.0.4는 그대로입니다.
+
+**설치 전에 필요한 것:** HMG-API 1.1.0 이상(rc10도 가능), NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨), ipTIME AX900mini, FAT32 USB
 
 **설치:** `DL3-Setup-1.0.3-USB.zip`을 USB 최상위에 압축 해제 → USB를 꽂고 팝업에서 스크립트 실행 → Operation Successful 확인 → NEMESIS에서 DL3 통합 설치 선택 후 Launch. 자세한 순서와 주의사항은 [README](https://github.com/lunenk/DL3-Suite#readme)에 있습니다.
 
 - HMG-API 1.1.0 환경과 CarPlay 1.0.1 → 1.0.2 업데이트는 실차에서 아직 확인하지 않았습니다(자동 검사만 통과).
-- 업스트림은 HMG-API 1.1.0을 NEMESIS와 함께 확인한 마지막 릴리스라고 밝혔습니다. 1.1.0보다 새 HMG-API는 이 묶음과 함께 확인되기 전까지 올리지 마세요.
 - DL3HEV22에서만 테스트했고, DL3 계열에만 설치되도록 열어 두었습니다.
 - Apple CarPlay만 테스트했습니다. Android Auto는 테스트하지 않았습니다.
 

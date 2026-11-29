@@ -144,12 +144,13 @@ public final class PlanCheck {
         eq("rc8: says HMG-API", true, cur(f).guide.contains("기존 HMG-API는 지우지 말고 덮어 설치"));
         eq("rc8: first screen has no start", Plan.A_MANAGER, Plan.first(f).current.action);
         eq("rc8: no row marked", 0, count(Plan.screen(f)));
-        f.pkgs.put("hmgapi", "1.0.99.10");
+        eq("rc8: asks for HMG-API 1.1.0", true, cur(f).guide.contains("HMG-API 1.1.0 이상을 설치"));
+        f.pkgs.put("hmgapi", "1.0.99.9");
         f.nemesis = "1.17.1";
-        eq("rc10 (same code as 1.1.0, a pre-release): blocked", Plan.Kind.BLOCKED, cur(f).kind);
-        eq("rc10: asks for HMG-API 1.1.0", true, cur(f).guide.contains("HMG-API 1.1.0 이상을 설치"));
-        eq("rc10: shown as rc10", true, cur(f).guide.contains("HMG-API 1.1.0-rc.10 / NEMESIS 1.17.1"));
-        eq("rc10: first screen has no start", Plan.A_MANAGER, Plan.first(f).current.action);
+        eq("rc9: blocked", Plan.Kind.BLOCKED, cur(f).kind);
+        f.pkgs.put("hmgapi", "1.0.99.10");
+        eq("rc10 (same code as 1.1.0): can start", Plan.A_START, Plan.first(f).current.action);
+        eq("rc10: shown as rc10", true, Plan.first(f).current.guide.contains("HMG-API 1.1.0-rc.10 / NEMESIS 1.17.1"));
         f.nemesis = "1.16.9";
         f.pkgs.put("hmgapi", "1.1.0");
         eq("1.1.0, old NEMESIS: still blocked", Plan.Kind.BLOCKED, cur(f).kind);

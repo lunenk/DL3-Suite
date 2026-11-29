@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""DL3 Wireless CarPlay 1.0.2 from the signed 1.0.1 component: HMG-API 1.1.0 instead of 1.1.0-rc.10.
+"""DL3 Wireless CarPlay 1.0.2 from the signed 1.0.1 component: upstream Wireless CarPlay + AA 2.2.0, HMG-API 1.1.0.
 
-Only the version, the HMG-API requirement and the sentence that names it change; every other
+Upstream 2.2.0 is 2.2.0-rc.9's code, and HMG-API 1.1.0 is 1.1.0-rc.10's, so no code changes. Only the
+version, the sentence naming HMG-API and the settings texts naming rc.9 change (the HMG-API floor stays
+1.1.0-rc.10, which 1.1.0 meets); every other
 member of the mod and of its NEMESIS package keeps its bytes. The mod is signed again with the
 1.0.1 release key (lunenk/DL3-signing-keys hmgapi-mod/carplay-1.0.1.key.pem), so cars with 1.0.1
 update in place. Signatures are deterministic: the same key and input give the same ZIP.
@@ -31,7 +33,11 @@ MOD = "k5-dl3-usb-carplay"
 SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce229"
 OLD, NEW = "1.0.1", "1.0.2"
 OLD_NEED = "HMG-API rc10과 NEMESIS 1.17.1이 필요합니다."
-NEW_NEED = "HMG-API 1.1.0과 NEMESIS 1.17.1 이상이 필요합니다."
+NEW_NEED = "HMG-API 1.1.0 이상과 NEMESIS 1.17.1 이상이 필요합니다."
+# settings.json: the upstream base is named 2.2.0, not rc.9
+SETTINGS = (("끄면 업스트림 2.2.0-rc.9 기본 TBT를 씁니다.", "끄면 업스트림 2.2.0 기본 TBT를 씁니다."),
+            ("관계없이 rc.9 기본 TBT입니다.", "관계없이 업스트림 2.2.0 기본 TBT입니다."),
+            ("(upstream rc.9 CarPlay turns)", "(upstream 2.2.0 CarPlay turns)"))
 
 
 def sha(data):
@@ -94,13 +100,15 @@ def carplay(wrapper_zip, key):
         raise ValueError("Re-signing 1.0.1 doesn't give the committed mod: wrong key or input")
     descriptor = unsigned["mod.json"]
     descriptor = replace_once(descriptor, f'"version": "{OLD}",', f'"version": "{NEW}",')
-    descriptor = replace_once(descriptor, '"hmgapi": ">=1.1.0-rc.10",', '"hmgapi": ">=1.1.0",')
     descriptor = replace_once(descriptor, OLD_NEED, NEW_NEED)
     json.loads(descriptor)
-    wrapper["mod/package.zip"] = sign({**unsigned, "mod.json": descriptor}, key, NEW)
+    settings = unsigned["settings.json"]
+    for old, new in SETTINGS:
+        settings = replace_once(settings, old, new)
+    json.loads(settings)
+    wrapper["mod/package.zip"] = sign({**unsigned, "mod.json": descriptor, "settings.json": settings}, key, NEW)
     meta = wrapper["NEMESIS.data"]
     meta = replace_once(meta, f"\npackage-version={OLD}\n", f"\npackage-version={NEW}\n")
-    meta = replace_once(meta, ",hmgapi@>=1.0.99.10,", ",hmgapi@>=1.1.0,")
     meta = replace_once(meta, OLD_NEED, NEW_NEED)
     wrapper["NEMESIS.data"] = meta
     return pack(wrapper)
