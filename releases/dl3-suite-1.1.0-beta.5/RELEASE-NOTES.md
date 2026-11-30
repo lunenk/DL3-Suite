@@ -4,7 +4,7 @@ Claude(Anthropic)가 2026-11-30에 만든 시험판입니다. beta2·beta3·beta
 
 | 파일 | SHA-256 |
 | --- | --- |
-| `DL3-Setup-StockAP-AA-beta5-USB.zip` (통합 설치 USB) | `@USB_SHA@` |
+| `DL3-Setup-StockAP-AA-beta5-USB.zip` (통합 설치 USB) | `a94ff494e33f3cc40706771b4892ec858dc93eb260cf3016de4906f4d120506a` |
 
 ## beta4에서 바뀐 것
 
