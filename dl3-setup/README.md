@@ -54,6 +54,14 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 부품: `releases/dl3-components-1.1.0-beta.4/`(`tools/carplay_beta4_component.py`가 beta3 부품에서 hooks.jar·설정 하나·문구·버전만 바꿔 다시 서명). Stock AP는 beta2 그대로.
 - 설치 앱 1.0.99.4(코드 14): beta2·beta3 CarPlay + AA(1.0.99.2, 1.0.99.3)가 있으면 업데이트 단계를 넣습니다(`Plan.betaCarplay`). USB는 통합 설치 1.0.99.3(코드 13)도 업데이트합니다.
 
+## beta5: 차속 시험 설정 제거, TBT 문구 (Claude, 2026-11-30)
+
+- `hmgapi.k5-dl3-usb-carplay` 1.1.0-beta.5(NEMESIS 1.0.99.5): beta4의 `pascd_display_speed`를 뺐습니다. 실차 시험에서 PASCD 속도는 계기판 값으로 바뀌었지만, CarPlay는 GPS가 없을 때(지하주차장)만 그 값을 보여 주고 바깥 도로에서는 아이폰 GPS 속도를 보여 줬습니다. DiPO 데이터 폴더에 남은 beta4 기록 파일(`app_hmgapi-pascd/one-boot`)은 DiPO가 시작할 때 지웁니다.
+- CarPlay TBT 옆길 문구에 같은 뜻의 문구를 더했습니다: 고가차도·고가도로 × 좌측·우측·왼쪽·오른쪽, 지하차도 × 좌측·우측·왼쪽·오른쪽(`CpTurnsFit.DL3_SIDE_PHRASES`). 서로 반대 방향이 함께 있으면 휴대폰 기본 화살표를 그대로 씁니다.
+- 소스는 lunenk/DL3HEV-Nemesis-CarPlay-TBT `claude/project-thread-48ydph`, hooks.jar는 그 브랜치 CI 빌드(`21da88f3…`)입니다.
+- 부품: `releases/dl3-components-1.1.0-beta.5/`(`tools/carplay_beta5_component.py`가 beta4 부품에서 hooks.jar·문구·버전을 바꾸고 settings.json을 beta3 것으로 되돌려 다시 서명). Stock AP는 beta2 그대로.
+- 설치 앱 1.0.99.5(코드 15): beta2~beta4 CarPlay + AA(1.0.99.2~1.0.99.4)가 있으면 업데이트 단계를 넣습니다(`Plan.betaCarplay`). USB는 통합 설치 1.0.99.4(코드 14)도 업데이트합니다.
+
 ## 빌드와 검사
 
 ```sh
