@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.dl3.setup" android:versionName="1.0.99.5" android:versionCode="15">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.dl3.setup" android:versionName="1.0.99.6" android:versionCode="16">
   <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19"/>
   <application android:label="DL3 통합 설치" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" android:allowBackup="false">
     <activity android:name=".Setup" android:screenOrientation="landscape" android:launchMode="singleTask" android:exported="true">

@@ -1,6 +1,6 @@
 # DL3 Suite
 
-> **🧪 테스트 빌드: 순정 Wi-Fi 모듈 + Android Auto ([DL3 Suite 1.1.0-beta.5](https://github.com/lunenk/DL3-Suite/releases/tag/v1.1.0-beta.5), 시험판)**
+> **🧪 테스트 빌드: 순정 Wi-Fi 모듈 + Android Auto ([DL3 Suite 1.1.0-beta.6](https://github.com/lunenk/DL3-Suite/releases/tag/v1.1.0-beta.6), 시험판)**
 >
 > 무선랜카드 없이 **차량 내장 Wi-Fi 모듈(순정 AP)**로 무선 CarPlay와 **무선 Android Auto**를 쓰는 시험판입니다. 만든 사람의 차량에는 내장 Wi-Fi 모듈이 없어 직접 시험하지 못했습니다. **실차 확인 전이며, 사용자 피드백이 꼭 필요합니다.**
 >
@@ -9,6 +9,7 @@
 > - 시험판이므로 설치나 사용 중 생기는 문제는 사용자 본인의 책임입니다. 안정 버전은 아래 1.0.x 안내를 따르세요.
 > - beta3: Android Auto 계기판·HUD의 고속도로 진입·진출 그림을 순정 번호로 바꿨습니다. ‘TBT 순정 내비 방식 표시’(tbt_fit)와 ‘항상 근거리 화면’은 **카플레이 전용**이며 Android Auto에는 적용되지 않습니다. beta2 위에 USB로 업데이트됩니다.
 > - beta5: CarPlay 안내의 ‘고가도로’와 ‘왼쪽·오른쪽’ 문구도 순정 고가차도·지하차도 옆길 그림으로 표시합니다. beta4의 계기판 속도 시험 설정은 실차에서 GPS가 잡히는 도로에서 효과가 없어 뺐습니다. beta2~beta4 위에 USB로 업데이트됩니다.
+> - beta6: **드라이브 홈 1.1.0-beta.3**(런처 메뉴 ‘시동 안전 안내’: 시동 때마다 나오는 순정 ‘동의함’ 화면 자동 닫기, 기본 끔)과 **LAN AP 1.1.0-beta.1**(무선랜카드 전용: 2분 이상 연결에 성공한 부팅이 2번 쌓인 동글은 다음 부팅부터 Android 부팅 완료를 기다리지 않고 바로 연결)을 넣었습니다. CarPlay + AA와 Stock AP는 beta5와 같습니다. 둘 다 실차 확인 전입니다. beta2~beta5 위에 USB로 업데이트됩니다.
 > - **이 저장소의 main 브랜치에는 시험판(1.1.0-beta) 소스와 파일이 들어 있습니다.** 실차 확인 전입니다. 안정 버전은 [릴리스 페이지](https://github.com/lunenk/DL3-Suite/releases/latest)의 1.0.3을 쓰세요(시험판은 Latest로 표시되지 않습니다).
 
 K5 DL3 순정 내비게이션(Gen5W, NEMESIS)에 무선 CarPlay를 쓰기 위한 설치 묶음입니다.

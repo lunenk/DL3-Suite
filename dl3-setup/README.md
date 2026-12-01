@@ -54,6 +54,12 @@ HMG-API 1.1.0 이상(또는 같은 코드의 1.1.0-rc.10)이 설치된 차에서
 - 부품: `releases/dl3-components-1.1.0-beta.4/`(`tools/carplay_beta4_component.py`가 beta3 부품에서 hooks.jar·설정 하나·문구·버전만 바꿔 다시 서명). Stock AP는 beta2 그대로.
 - 설치 앱 1.0.99.4(코드 14): beta2·beta3 CarPlay + AA(1.0.99.2, 1.0.99.3)가 있으면 업데이트 단계를 넣습니다(`Plan.betaCarplay`). USB는 통합 설치 1.0.99.3(코드 13)도 업데이트합니다.
 
+## beta6: 드라이브 홈 1.1.0-beta.3, LAN AP 1.1.0-beta.1 (Claude, 2026-12-01)
+
+- 드라이브 홈 1.1.0-beta.3(NEMESIS 1.0.99.3, 앱 코드 18): 런처 메뉴 ‘시동 안전 안내’(순정 ‘동의함’ 화면 자동 닫기, `local.hkmc.factory82`와 같은 `service call com.hkmc.factory 82`, 기본 끔). DL3-DriveHome의 서명 APK(`2851e9bb…`)를 그대로 `releases/drive-home-1.0.99.3/`에 넣었습니다. `Plan.legacyHome`에 1.0.99.2를 더했습니다.
+- DL3 Wireless LAN AP 1.1.0-beta.1(NEMESIS 1.0.99.1): 검증된 동글(2분 유지 부팅 2회)은 다음 부팅부터 `sys.boot_completed`를 기다리지 않고 드라이버·AP를 켜고, 부팅 후 실시간 순정 값과 대조합니다. 빌드는 lunenk/DL3HEV-Nemesis-CarPlay-TBT `dl3-rc10/lan_ap_fast.py`(PR #23), 부품은 `releases/dl3-components-1.1.0-beta.6/`. 설치 앱은 같은 이름의 1.0.1을 그 자리에서 업데이트합니다(`Plan.HOTSPOT_STABLE`, `legacyHotspot`).
+- 설치 앱 1.0.99.6(코드 16). USB는 통합 설치 1.0.99.5(코드 15)도 업데이트합니다. CarPlay + AA·Stock AP는 beta5 부품 그대로입니다.
+
 ## beta5: 차속 시험 설정 제거, TBT 문구 (Claude, 2026-11-30)
 
 - `hmgapi.k5-dl3-usb-carplay` 1.1.0-beta.5(NEMESIS 1.0.99.5): beta4의 `pascd_display_speed`를 뺐습니다. 실차 시험에서 PASCD 속도는 계기판 값으로 바뀌었지만, CarPlay는 GPS가 없을 때(지하주차장)만 그 값을 보여 주고 바깥 도로에서는 아이폰 GPS 속도를 보여 줬습니다. DiPO 데이터 폴더에 남은 beta4 기록 파일(`app_hmgapi-pascd/one-boot`)은 DiPO가 시작할 때 지웁니다.
