@@ -84,6 +84,16 @@ python3 dl3-setup/build_setup.py \
 CI(`.github/workflows/dl3-setup.yml`)가 위를 모두 하고, Android 4.4 에뮬레이터에서 가짜 nemesis(`tests/fake-nemesis.sh`)로
 상태별 화면을 1280×456·800×480으로 찍습니다. 커밋 메시지에 `[commit-apk]`가 있으면 APK와 USB를 브랜치에 커밋합니다.
 
+## beta7: NEMESIS 1.17.1 미만 설치 거부 (Claude, 2026-12-01)
+
+사용자 지시("NEMESIS 1.16에서는 절대 설치되면 안 됨")로 `dl3.setup`과 `payload/`의 네 패키지 모두 `depends` 맨 앞에 `usb-handler@>=1.17.1`을 넣었습니다.
+NEMESIS의 `usb-handler` 패키지 버전은 NEMESIS 버전과 같고(공개 소스 `USB_HANDLER_META`), 1.16.7~1.16.9도 `depends` 버전을 비교하므로
+1.16은 exit 22(`dep-version`)로 거부합니다. NEMESIS 공식 패키지도 같은 방식(`usb-handler@>=1.17`)을 씁니다. USB(`start-setup.sh`)와 앱(`Plan.first`)의 1.17.1 확인은 그대로입니다.
+
+- CarPlay + AA 1.1.0-beta.6(1.0.99.6), Stock AP 1.1.0-beta.3(1.0.99.3): beta5·beta2의 코드에 조건·버전·문구만 바꿔 같은 키로 서명(`tools/nemesis_min_beta7_component.py`).
+- LAN AP 1.1.0-beta.3(1.0.99.3): lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #25(beta.2 우선순위 수정 + 조건). 드라이브 홈 1.1.0-beta.5(1.0.99.5): lunenk/DL3-DriveHome PR #17.
+- `build_setup.py`는 다섯 패키지 어느 하나라도 조건이 없으면 USB를 만들지 않습니다. 앱은 LAN AP beta.1·beta.2, Stock AP beta.2, CarPlay + AA beta5, 드라이브 홈 beta.3·beta.4를 그 자리에서 업데이트합니다.
+
 ## 실차 확인이 필요한 것
 
 - 앱 UID에서 `nemesis queue add`·`root -c`가 실제로 root로 도는지(문서상 "Any UID")

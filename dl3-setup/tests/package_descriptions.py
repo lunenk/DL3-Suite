@@ -15,7 +15,7 @@ MODEL_LINES = (
     "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_APK_SHA = "92432ba5ed9f08f5ade48c9c9ce85c091d2933ae41fd28e20548df893a13d1ae"
+HOME_APK_SHA = "8bbb71dfc2ef5185b77afa1418e22c4b33a0ddfc8222c19b6694b293acbbfa1e"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
 
 
@@ -42,7 +42,7 @@ def check_description(package, features, precautions=()):
 
 
 def check_home_payload(embedded):
-    original = RELEASES / "drive-home-1.0.99.3/DL3-DriveHome-1.0.99.3-NEMESIS.zip"
+    original = RELEASES / "drive-home-1.0.99.5/DL3-DriveHome-1.0.99.5-NEMESIS.zip"
     with ZipFile(original) as standalone:
         assert embedded.namelist() == standalone.namelist()
         for member in standalone.namelist():
@@ -67,7 +67,7 @@ with ZipFile(sys.argv[1]) as usb, ZipFile(io.BytesIO(usb.read("packages/dl3.setu
         with ZipFile(io.BytesIO(carplay.read("mod/package.zip"))) as mod:
             signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
             assert paragraphs[1:] == signed[1:], "CarPlay warnings differ from the signed HMG-API mod"
-    # Stock AP beta2 (Claude, 2026-11-29): its own texts, no dongle model line, the same words as the signed mod
+    # Stock AP beta2 (Claude, 2026-11-29; beta3 in Suite beta7): its own texts, no dongle model line, the same words as the signed mod
     with ZipFile(io.BytesIO(setup.read("payload/hmgapi.dl3-stock-ap.zip"))) as stock:
         fields = descriptor_fields(stock.read("NEMESIS.data").decode())
         assert 0 < len(fields["short-desc"]) <= 64 and 0 < len(fields["detailed-desc"]) <= 256
@@ -78,7 +78,7 @@ with ZipFile(sys.argv[1]) as usb, ZipFile(io.BytesIO(usb.read("packages/dl3.setu
         with ZipFile(io.BytesIO(stock.read("mod/package.zip"))) as mod:
             signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
             assert sorted(mod.namelist()) == sorted(["mod.json", "META-HMGAPI/manifest.json", "META-HMGAPI/signature"]), mod.namelist()
-            assert signed[-1] == RESPONSIBILITY and "시험판(beta2)" in signed[1], signed
+            assert signed[-1] == RESPONSIBILITY and "시험판(beta3)" in signed[1], signed
     with ZipFile(io.BytesIO(setup.read("payload/kr.drive.home.zip"))) as home:
         check_description(home, ("시계", "날씨", "폰 프로젝션", "곡명", "가수"),
                           ("업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다.",))

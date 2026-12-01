@@ -78,12 +78,13 @@ for W in unpowered seen; do
 done
 
 S=$(cat $T/stock/NEMESIS.data)
-has "Stock AP: needs HMG-API 1.1.0-rc.10" 'depends="hmgapi@>=1.0.99.10,' "$S"
+has "Stock AP: needs NEMESIS 1.17.1 and HMG-API 1.1.0-rc.10" 'depends="usb-handler@>=1.17.1,hmgapi@>=1.0.99.10,' "$S"
 has "Stock AP: conflicts with the LAN AP" '!dl3.carplay.hotspot' "$S"
 check "Stock AP: no CarPlay conflict" "" "$(echo "$S" | grep -o '!hmgapi.k5-dl3-usb-carplay' || true)"
 check "Stock AP: mod/id" "$AP" "$(cat $T/stock/mod/id)"
 C=$(cat $T/carplay/NEMESIS.data)
 check "CarPlay + AA: no LAN AP dependency" "" "$(echo "$C" | grep -o 'dl3.carplay.hotspot@[^,"]*' || true)"
 has "CarPlay + AA: conflicts with beta1's Stock AP + AA" '!hmgapi.dl3-stock-ap-aa' "$C"
+has "CarPlay + AA: needs NEMESIS 1.17.1" 'depends="usb-handler@>=1.17.1,' "$C"
 check "CarPlay + AA: mod/id" "$CP" "$(cat $T/carplay/mod/id)"
 exit $fail

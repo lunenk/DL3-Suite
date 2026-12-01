@@ -16,18 +16,24 @@ final class Plan {
     static final String SELF = "dl3.setup";
     static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0";   // 1.0.99.10 is 1.1.0-rc.10, the same code as 1.1.0
     static final String NEMESIS_MIN = "1.17.1";
-    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.99.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
+    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.99.3", HOTSPOT_NAME = "DL3 Wireless LAN AP";
     // beta6 (owner's request, 2026-12-01): LAN AP 1.0.99.1 = 1.1.0-beta.1, fast start for a proven dongle; 1.0.1 updates in place
     static final String HOTSPOT_STABLE = "1.0.1";
+    // beta7 (owner's instruction, 2026-12-01: never on NEMESIS 1.16): every bundled package and dl3.setup itself
+    // has depends usb-handler@>=1.17.1. LAN AP 1.0.99.3 = 1.1.0-beta.3 (beta.2's priority fix + that condition);
+    // beta.1 and beta.2 update in place
+    static final String HOTSPOT_BETA1 = "1.0.99.1", HOTSPOT_BETA2 = "1.0.99.2";
     // beta2 (user decision, 2026-11-29): one CarPlay + AA package for both APs, 1.0.99.2 = 1.1.0-beta.2
     // beta3 (user request, 2026-11-30): 1.0.99.3 = 1.1.0-beta.3, Android Auto's ramps in the Korean stock numbers; beta2's updates in place
     // beta4 (user request, 2026-11-30): 1.0.99.4 = 1.1.0-beta.4, the test setting pascd_display_speed (default off); beta2's and beta3's update in place
     // beta5 (owner's decision after the car test, 2026-11-30): 1.0.99.5 = 1.1.0-beta.5, beta4's setting removed, TBT side phrase synonyms; beta2-4 update in place
-    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.5", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    // beta7 (Claude, 2026-12-01): 1.0.99.6 = 1.1.0-beta.6, beta5's code with depends usb-handler@>=1.17.1; beta2-5 update in place
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.6", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.3", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.3 (beta6: the startup safety notice option)
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.5", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.5 (beta7: right split screen option, depends usb-handler@>=1.17.1)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
-    static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
+    // beta7 (Claude, 2026-12-01): 1.0.99.3 = 1.1.0-beta.3, beta2's mod with depends usb-handler@>=1.17.1; beta2 updates in place
+    static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.3", STOCK_BETA2 = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
     // beta1's Stock AP + AA (CarPlay's code on the built-in Wi-Fi in one package): taken off for the two above
     static final String OLD_STOCK = "hmgapi.dl3-stock-ap-aa", OLD_STOCK_NAME = "DL3 Stock AP + AA", OLD_STOCK_MOD = "dl3-stock-ap-aa";
 
@@ -160,7 +166,9 @@ final class Plan {
         else if (hs != null && !legacyHotspot(f)) s.steps.add(unsupported(t, hs, WARNING));
         else if (c != null) s.steps.add(blocked(t, WARNING, removeGuide(c)));
         else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다."
-                + (HOTSPOT_STABLE.equals(hs) ? "\n이전에 2분 이상 연결에 성공한 무선랜카드는 다음 부팅부터 더 빨리 연결하는 시험판으로 업데이트합니다." : ""),
+                + (HOTSPOT_STABLE.equals(hs) ? "\n이전에 2분 이상 연결에 성공한 무선랜카드는 다음 부팅부터 더 빨리 연결하는 시험판으로 업데이트합니다."
+                : HOTSPOT_BETA1.equals(hs) ? "\nbeta.1에서 CarPlay보다 앞서던 hostapd·dnsmasq 우선순위를 보통으로 되돌린 시험판으로 업데이트합니다."
+                : HOTSPOT_BETA2.equals(hs) ? "\nNEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 시험판으로 업데이트합니다." : ""),
                 HOTSPOT_NAME, HOTSPOT, WARNING));
 
         Step carplay = carplayRow(f, WARNING);
@@ -267,6 +275,8 @@ final class Plan {
         if (currentCarplay(f)) return done(t);
         if (cp != null && legacyCarplay(f)) return blocked(t, warning, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
                 + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
+        if (cp != null && betaCarplay(f) && CARPLAY_BETA5.equals(cp)) return put(t, cp, CARPLAY_VER,
+                "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 시험판으로 업데이트합니다. CarPlay·Android Auto 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && betaCarplay(f)) return put(t, cp, CARPLAY_VER, (CARPLAY_BETA2.equals(cp)
                 ? "Android Auto 계기판의 고속도로 진입·진출 그림을 순정 번호로 바꾸고, " : "")
                 + "CarPlay 안내의 ‘고가도로’, ‘왼쪽·오른쪽’ 문구도 순정 고가차도·지하차도 그림으로 바꾸는 시험판으로 업데이트합니다."
@@ -289,6 +299,8 @@ final class Plan {
                 "‘이전 시험판 제거’를 눌러 주세요.\nbeta1의 DL3 Stock AP + AA를 지우고 DL3 Stock AP와 DL3 Wireless CarPlay + AA로 나눠 설치합니다.\n"
                 + "다시 시작은 설치가 모두 끝난 뒤 한 번만 하면 됩니다."), A_UNINSTALL, "이전 시험판 제거", OLD_STOCK));
         if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) s.steps.add(done(t));
+        else if (legacyStock(f)) s.steps.add(put(t, st, STOCK_VER, "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 시험판으로 업데이트합니다.\n내장 Wi-Fi 동작은 같습니다.",
+                STOCK_NAME, STOCK, STOCK_WARNING));
         else if (st != null) s.steps.add(unsupported(t, st, STOCK_WARNING));
         else if (c != null) s.steps.add(blocked(t, STOCK_WARNING, removeGuide(c)));
         else s.steps.add(put(t, null, STOCK_VER, "차량 내장 Wi-Fi를 켜서 폰이 연결할 AP를 만듭니다.\n무선랜카드(AX900mini)는 필요 없습니다.",
@@ -372,9 +384,9 @@ final class Plan {
                 "1.5.3", "1.9", "1.9.1", "1.98.1", "1.98.2", "1.98.3", "2.0.0").contains(version);
     }
 
-    /** beta3-beta5: beta2's, beta3's and beta4's CarPlay + AA (1.0.99.2-1.0.99.4), same id and signer, update in place (Claude, 2026-11-30). */
+    /** beta3-beta7: beta2's to beta5's CarPlay + AA (1.0.99.2-1.0.99.5), same id and signer, update in place (Claude, 2026-11-30, 12-01). */
     private static boolean betaCarplay(Facts f) {
-        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
+        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4, CARPLAY_BETA5).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
                 && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
     }
 
@@ -385,13 +397,19 @@ final class Plan {
     }
 
     private static boolean legacyHotspot(Facts f) {
-        if (HOTSPOT_NAME.equals(f.hotspotName)) return HOTSPOT_STABLE.equals(f.pkgs.get(HOTSPOT));   // beta6 (Claude, 2026-12-01)
+        if (HOTSPOT_NAME.equals(f.hotspotName))   // beta6, beta7 (Claude, 2026-12-01)
+            return Arrays.asList(HOTSPOT_STABLE, HOTSPOT_BETA1, HOTSPOT_BETA2).contains(f.pkgs.get(HOTSPOT));
         return OLD_HOTSPOT.equals(f.hotspotName)
                 && Arrays.asList("1.5.12", "1.5.14", "1.5.15", "1.5.16").contains(f.pkgs.get(HOTSPOT));
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4").contains(f.pkgs.get(HOME));
+    }
+
+    /** beta7 (Claude, 2026-12-01): beta2's Stock AP, same id and signer, updates in place. */
+    private static boolean legacyStock(Facts f) {
+        return STOCK_NAME.equals(f.stockName) && STOCK_BETA2.equals(f.pkgs.get(STOCK));
     }
 
     private static Step unsupported(String title, String installedVersion, String warning) {
@@ -401,10 +419,11 @@ final class Plan {
 
     static String updates(Facts f) {
         List<String> updates = new ArrayList<String>();
-        if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + shown(HOTSPOT_VER));
+        if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + shown(f.pkgs.get(HOTSPOT)) + " → " + shown(HOTSPOT_VER));
         String home = f.pkgs.get(HOME);
         if (currentSignerCarplay(f)) updates.add(CARPLAY_NAME_102 + " " + f.pkgs.get(CARPLAY) + " → " + CARPLAY_NAME + " " + shown(CARPLAY_VER));
         if (betaCarplay(f)) updates.add(CARPLAY_NAME + " " + shown(f.pkgs.get(CARPLAY)) + " → " + shown(CARPLAY_VER));
+        if (legacyStock(f)) updates.add(STOCK_NAME + " " + shown(f.pkgs.get(STOCK)) + " → " + shown(STOCK_VER));
         if (legacyHome(f)) updates.add("드라이브 홈 " + home + " → " + shown(HOME_VER));
         if (updates.isEmpty()) return null;
         StringBuilder text = new StringBuilder();

@@ -127,10 +127,10 @@ PYTHON
 }
 hmg='hmgapi|HMG-API|0|application|1.1.0|\n'
 ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\n'
-ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.99.1|\n'
+ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.0.99.3|usb-handler@>=1.17.1\n'
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
-cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.0.99.5|hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa\n'
-home='kr.drive.home|드라이브 홈|0|application|1.0.99.3|\n'
+cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.0.99.6|usb-handler@>=1.17.1,hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa\n'
+home='kr.drive.home|드라이브 홈|0|application|1.0.99.5|usb-handler@>=1.17.1\n'
 for size in 1280x456 800x480; do
     adb shell wm size $size
     adb shell wm density 160
@@ -229,7 +229,7 @@ state 1.17.1 "$hmg$ap$cp$home" '' no
 shot "install-5-network" started "연결 허용"
 # Built-in Wi-Fi found, maybe there, or not there (Claude, 2026-11-29): which packages the setup puts on.
 # The chip is faked the way Setup.builtInWifi() looks for it: HMG-API's wifi-chip file, or the Broadcom driver only.
-stock='hmgapi.dl3-stock-ap|DL3 Stock AP|0|application|1.0.99.2|hmgapi@>=1.0.99.10\n'
+stock='hmgapi.dl3-stock-ap|DL3 Stock AP|0|application|1.0.99.3|usb-handler@>=1.17.1,hmgapi@>=1.0.99.10\n'
 driver="/system/wifi/bcmdhd.ko /system/wifi/fw_bcmdhd.bin /system/etc/permissions/com.hkmc.software.wifi.module.xml"   # all three, as HMG-API asks
 feature=/system/etc/permissions/com.hkmc.software.wifihotspot.xml
 adb shell pm clear kr.dl3.setup >/dev/null
