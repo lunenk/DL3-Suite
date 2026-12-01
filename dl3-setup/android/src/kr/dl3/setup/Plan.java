@@ -30,7 +30,7 @@ final class Plan {
     // beta7 (Claude, 2026-12-01): 1.0.99.6 = 1.1.0-beta.6, beta5's code with depends usb-handler@>=1.17.1; beta2-5 update in place
     static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.6", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.7", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.7 (beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.8", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.8 (beta8: beta.7 + reads HMG-API's version on the unit; beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
     // beta7 (Claude, 2026-12-01): 1.0.99.3 = 1.1.0-beta.3, beta2's mod with depends usb-handler@>=1.17.1; beta2 updates in place
     static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.3", STOCK_BETA2 = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
@@ -89,6 +89,7 @@ final class Plan {
         String nemesis;                                     // `nemesis version`, null if it didn't answer
         Map<String, String> pkgs;                            // null if registration, directories or required versions could not be verified
         String hotspotName, carplayName, carplayDepends, homeName, stockName;
+        boolean carplaySynced;                              // CarPlay's row is HMG-API's NEMESIS sync listing (syncedVersion)
         Boolean allowNetwork;                               // hmgapi.json lists the dongle CarPlay mod; null = couldn't read it
         Boolean allowStock;                                 // ... beta1's Stock AP + AA mod (left from before)
         String wifi;                                        // WIFI_SEEN, WIFI_UNPOWERED, or null: no built-in Wi-Fi driver
@@ -367,7 +368,12 @@ final class Plan {
     }
 
     private static boolean currentCarplay(Facts f) {
-        return CARPLAY_VER.equals(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName) && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
+        return CARPLAY_VER.equals(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName) && needsHmgapi(f);
+    }
+
+    /** Our package needs HMG-API 1.1.0 (rc.10); HMG-API's own listing of the mod only says hmgapi@>=1.0 (the setup checks HMG-API itself). */
+    private static boolean needsHmgapi(Facts f) {
+        return f.carplaySynced || hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
     }
 
     private static boolean hasDependency(Facts f, String token) {
@@ -387,7 +393,7 @@ final class Plan {
     /** beta3-beta7: beta2's to beta5's CarPlay + AA (1.0.99.2-1.0.99.5), same id and signer, update in place (Claude, 2026-11-30, 12-01). */
     private static boolean betaCarplay(Facts f) {
         return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4, CARPLAY_BETA5).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
-                && hasDependency(f, HMGAPI + "@>=" + HMGAPI_VER);
+                && needsHmgapi(f);
     }
 
     /** 1.0.1 and 1.0.2 have the same signer as CarPlay + AA: NEMESIS updates them in place (Claude, 1.0.3, beta2). */
@@ -404,7 +410,7 @@ final class Plan {
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6", "1.0.99.7").contains(f.pkgs.get(HOME));
     }
 
     /** beta7 (Claude, 2026-12-01): beta2's Stock AP, same id and signer, updates in place. */
@@ -659,14 +665,32 @@ final class Plan {
             }
         }
         if (!id.equals(packageId) || !"1".equals(installed) || !numericVersion(version)) return null;
+        String synced = syncedVersion(id, version, depends);
+        if (synced != null) version = synced;
         if (HOTSPOT.equals(id)) f.hotspotName = name;
         if (HOME.equals(id)) f.homeName = name;
         if (STOCK.equals(id)) f.stockName = name;
         if (CARPLAY.equals(id)) {
             f.carplayName = name;
             f.carplayDepends = depends;
+            f.carplaySynced = synced != null;
         }
         return version;
+    }
+
+    /**
+     * HMG-API 1.1.0's NEMESIS sync (engine NemesisSync) re-lists every mod HMG-API has installed, at
+     * boot and after each HMG-API install, whenever the row's package-version isn't its own
+     * mapping of the mod's version: 1.1.0-beta.N becomes 1.0.98.N there, while our packages use
+     * 1.0.99.N. So after a restart our CarPlay + AA or Stock AP row is HMG-API's: package-version
+     * 1.0.98.N, depends "hmgapi@>=1.0", "listed here by HMG-API". The mod in it is still ours (HMG-API
+     * lists only what it installed, an update takes only the same author key), so read it as our
+     * 1.0.99.N (Claude, 2026-12-01). Null if the row isn't such a listing.
+     */
+    static String syncedVersion(String id, String version, String depends) {
+        if (!id.startsWith(HMGAPI + ".") || depends == null || !Arrays.asList(depends.split(",")).contains(HMGAPI + "@>=1.0")
+                || !version.matches("1\\.0\\.98\\.[1-9][0-9]{0,3}")) return null;
+        return "1.0.99." + version.substring(7);
     }
 
     /** A failed or malformed queue reply cannot authorize a new operation. */

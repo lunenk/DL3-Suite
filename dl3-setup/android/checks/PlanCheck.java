@@ -364,6 +364,30 @@ public final class PlanCheck {
         eq("installed descriptor dependencies", true, meta.carplayDepends.contains("dl3.carplay.hotspot@>=1.0.1"));
         eq("ambiguous name", null, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor + "name=extra\n"));
         eq("ambiguous dependencies", null, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor + "depends=extra\n"));
+        // HMG-API 1.1.0's NEMESIS sync re-lists our mods as 1.0.98.N (its -beta.N), depends hmgapi@>=1.0 (Claude, 2026-12-01)
+        String synced = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=1.0.98.6\nname=" + Plan.CARPLAY_NAME
+                + "\ndepends=hmgapi@>=1.0,!wireless.projection\n";
+        Plan.Facts sy = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.HOME, Plan.HOME_VER);
+        sy.carplayName = sy.carplayDepends = null;
+        sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced));
+        eq("HMG-API listing: our beta6", Plan.CARPLAY_VER, sy.pkgs.get(Plan.CARPLAY));
+        eq("HMG-API listing: marked", true, sy.carplaySynced);
+        eq("HMG-API listing: CarPlay row done", Plan.Kind.DONE, Plan.screen(sy).steps.get(1).kind);
+        eq("HMG-API listing: nothing to update", null, Plan.updates(sy));
+        sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced.replace("1.0.98.6", "1.0.98.5")));
+        eq("HMG-API listing of beta5: update", Plan.CARPLAY, cur(sy).pkg);
+        eq("HMG-API listing of beta5: update row", Plan.CARPLAY_NAME + " 1.1.0-beta.6 업데이트", cur(sy).title);
+        eq("HMG-API listing of beta5: listed", Plan.CARPLAY_NAME + " 1.1.0-beta.5 → 1.1.0-beta.6", Plan.updates(sy));
+        sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced.replace("hmgapi@>=1.0,", "hmgapi@>=1.0.99.10,")));
+        eq("1.0.98.6 that isn't HMG-API's listing", "1.0.98.6", sy.pkgs.get(Plan.CARPLAY));
+        eq("1.0.98.6 that isn't HMG-API's listing: not marked", false, sy.carplaySynced);
+        eq("1.0.98.6 that isn't HMG-API's listing: unsupported", Plan.Kind.BLOCKED, Plan.screen(sy).steps.get(1).kind);
+        eq("HMG-API's own row keeps its version", null, Plan.syncedVersion("hmgapi", "1.1.0", "hmgapi@>=1.0"));
+        eq("HMG-API's own row: not a mod listing", null, Plan.syncedVersion("hmgapi", "1.0.98.6", "hmgapi@>=1.0"));
+        eq("stable mod version: unchanged", null, Plan.syncedVersion(Plan.CARPLAY, "1.0.2", "hmgapi@>=1.0"));
+        String stockSynced = "id=" + Plan.STOCK + "\nname=" + Plan.STOCK_NAME + "\npackage-version=1.0.98.3\ninstalled=1\ndepends=hmgapi@>=1.0\n";
+        eq("HMG-API listing: Stock AP beta3", Plan.STOCK_VER, Plan.installedVersion(sy, Plan.STOCK, 0, stockSynced));
+        eq("HMG-API listing: Stock AP beta2", Plan.STOCK_BETA2, Plan.installedVersion(sy, Plan.STOCK, 0, stockSynced.replace("1.0.98.3", "1.0.98.2")));
         Plan.Facts unknown = unit("1.17.1");
         unknown.pkgs = null;
         checkUnconfirmed("unreadable or inconsistent registry", unknown);
@@ -554,22 +578,22 @@ public final class PlanCheck {
 
         // updates are named on the row, the button and the first screen
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "0.9.1");
-        eq("home update row", "드라이브 홈 1.1.0-beta.7 업데이트", cur(f).title);
+        eq("home update row", "드라이브 홈 1.1.0-beta.8 업데이트", cur(f).title);
         eq("home update button", "드라이브 홈 업데이트", cur(f).button);
         eq("home update function and caution", true, cur(f).guide.contains("현재 재생 중인 곡") && cur(f).guide.contains("설정이 초기화될 수 있습니다"));
-        eq("home update says from what", true, cur(f).guide.contains("현재 버전 0.9.1에서 1.1.0-beta.7 버전으로"));
-        eq("first screen lists it", true, Plan.first(f).current.guide.contains("업데이트할 항목\n   드라이브 홈 0.9.1 → 1.1.0-beta.7"));
+        eq("home update says from what", true, cur(f).guide.contains("현재 버전 0.9.1에서 1.1.0-beta.8 버전으로"));
+        eq("first screen lists it", true, Plan.first(f).current.guide.contains("업데이트할 항목\n   드라이브 홈 0.9.1 → 1.1.0-beta.8"));
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
         f.hotspotName = Plan.OLD_HOTSPOT;
-        eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.1.0-beta.3\n드라이브 홈 0.9.1 → 1.1.0-beta.7", Plan.updates(f));
+        eq("two updates", "DL3 Wireless LAN AP 1.5.16 → 1.1.0-beta.3\n드라이브 홈 0.9.1 → 1.1.0-beta.8", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, "1.0.1");
-        eq("home 1.0.1 updates to 1.1.0-beta.7", "드라이브 홈 1.0.1 → 1.1.0-beta.7", Plan.updates(f));
-        eq("home 1.0.1 update row", "드라이브 홈 1.1.0-beta.7 업데이트", cur(f).title);
-        // 1.0.2, the standalone 1.0.3 (os widened, same app), 1.0.4 and the betas 1.0.99.1-1.0.99.6 are updated to 1.1.0-beta.7, not reported as unsupported.
-        for (String v : new String[]{"1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6"}) {
+        eq("home 1.0.1 updates to 1.1.0-beta.8", "드라이브 홈 1.0.1 → 1.1.0-beta.8", Plan.updates(f));
+        eq("home 1.0.1 update row", "드라이브 홈 1.1.0-beta.8 업데이트", cur(f).title);
+        // 1.0.2, the standalone 1.0.3 (os widened, same app), 1.0.4 and the betas 1.0.99.1-1.0.99.7 are updated to 1.1.0-beta.8, not reported as unsupported.
+        for (String v : new String[]{"1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6", "1.0.99.7"}) {
             f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, v);
-            eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.1.0-beta.7", Plan.updates(f));
-            eq("home " + v + " update row", "드라이브 홈 1.1.0-beta.7 업데이트", cur(f).title);
+            eq("home " + v + " updates", "드라이브 홈 " + v + " → 1.1.0-beta.8", Plan.updates(f));
+            eq("home " + v + " update row", "드라이브 홈 1.1.0-beta.8 업데이트", cur(f).title);
         }
         // beta6 (Claude, 2026-12-01): LAN AP 1.0.1 updates in place to 1.1.0-beta.3 (fast start); beta.3 installed is current
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, "1.0.1", Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, Plan.HOME_VER);
@@ -623,7 +647,7 @@ public final class PlanCheck {
         f.pkgs.put(Plan.HOME, "1.0.2");
         f.hotspotName = Plan.OLD_HOTSPOT;
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
-        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.1.0-beta.3\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.6\n드라이브 홈 1.0.2 → 1.1.0-beta.7", Plan.updates(f));
+        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.1.0-beta.3\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.6\n드라이브 홈 1.0.2 → 1.1.0-beta.8", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
         f.carplayName = Plan.OLD_CARPLAY;
         eq("1.0.1 under another name: not updated", null, Plan.updates(f));
@@ -644,7 +668,7 @@ public final class PlanCheck {
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.1.0-beta.3", st.steps.get(0).title);
         eq("CarPlay label", "DL3 Wireless CarPlay + AA 1.1.0-beta.6", st.steps.get(1).title);
-        eq("Drive Home label", "드라이브 홈 1.1.0-beta.7", st.steps.get(2).title);
+        eq("Drive Home label", "드라이브 홈 1.1.0-beta.8", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));
         eq("first: says what the unit has", true, st.current.guide.contains("HMG-API 1.1.0 / NEMESIS 1.17.1"));

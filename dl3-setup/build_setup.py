@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (beta7, 1.0.99.7) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (beta8, 1.0.99.8) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.99.7"   # 1.1.0-beta.7 (Claude, 2026-12-01)
+SETUP_VERSION = "1.0.99.8"   # 1.1.0-beta.8 (Claude, 2026-12-01: HMG-API-listed mods read right, Drive Home beta.8)
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta2 splits beta1's Stock AP + AA: DL3 Stock AP (built-in Wi-Fi only) and DL3 Wireless CarPlay + AA for both ways
 # (dl3-setup/tools/stock_ap_component.py)
@@ -40,8 +40,9 @@ STOCK_MOD = "dl3-stock-ap"
 STOCK_NAME = "DL3 Stock AP"
 STOCK_MOD_VERSION = "1.1.0-beta.3"
 # 1.1.0-beta.7: faster startup safety notice close; right split screen option (HMG-API mod, needs HMG-API 1.1.0 only to turn it on), depends usb-handler@>=1.17.1 (lunenk/DL3-DriveHome PR #17, #18)
-HOME = REPO / "releases/drive-home-1.0.99.7/DL3-DriveHome-1.0.99.7-NEMESIS.zip"
-HOME_SHA = "06e41800cc8b319db68c12da1e6487d6c1d635e42050aec15b47b46b0d01292d"
+# 1.1.0-beta.8: reads HMG-API's version without sed/head (beta.7 never saw HMG-API 1.1.0, so the split screen option stayed off) (lunenk/DL3-DriveHome PR #19)
+HOME = REPO / "releases/drive-home-1.0.99.8/DL3-DriveHome-1.0.99.8-NEMESIS.zip"
+HOME_SHA = "3aad3a33affba67f09d5f17358138ca8367a7bc3788b7d8c915a17d65c2bd7a1"
 
 
 VERIFIED_MODELS = (
