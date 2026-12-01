@@ -84,6 +84,18 @@ python3 dl3-setup/build_setup.py \
 CI(`.github/workflows/dl3-setup.yml`)가 위를 모두 하고, Android 4.4 에뮬레이터에서 가짜 nemesis(`tests/fake-nemesis.sh`)로
 상태별 화면을 1280×456·800×480으로 찍습니다. 커밋 메시지에 `[commit-apk]`가 있으면 APK와 USB를 브랜치에 커밋합니다.
 
+## beta8: HMG-API가 다시 올린 모드 항목 인식 (Claude, 2026-12-01)
+
+실차 보고: beta7 설치 뒤 다시 시작하면 CarPlay + AA 행이 "설치된 버전 1.0.98.6은 이 설치본으로 변경할 수 없습니다"로 막혔습니다.
+원인은 HMG-API 1.1.0의 NEMESIS 동기화(공개 소스 `core/runtime/java/hmgapi/engine/NemesisSync.java`)입니다. 부팅 때와 HMG-API 설치 뒤
+`/data/hmgapi/mods`의 모드마다 `package-version`을 모드 버전에서 계산하는데(`-beta.N` → `.98.N`, `-rc.N` → `.99.N`), NEMESIS 목록의 값과 다르면
+`nemesis install --update`로 HMG-API 자신의 작은 패키지(`depends="hmgapi@>=1.0"`, "listed here by HMG-API")로 바꿔 올립니다. 우리 패키지는
+1.1.0-beta.N을 1.0.99.N으로 적어 왔으므로 1.1.0-beta.6(1.0.99.6)은 재시작 뒤 1.0.98.6이 됩니다. 1.17.1 조건(beta7)과는 관계없고, beta 패키지 모두에 있던 일입니다.
+
+- `Plan.installedVersion`: `hmgapi.`으로 시작하는 항목이 `depends`에 `hmgapi@>=1.0`을 갖고 버전이 1.0.98.N이면 HMG-API의 목록으로 보고 우리 1.0.99.N으로 읽습니다(`syncedVersion`). CarPlay + AA는 이때 `hmgapi@>=1.0.99.10` 조건 대신 앱의 HMG-API 확인을 씁니다.
+- 그런 항목 위에 업데이트하면 HMG-API의 `preuninstall.sh`는 아무것도 지우지 않고, 우리 패키지의 `postinstall.sh`가 모드를 업데이트합니다. 다음 부팅에 HMG-API가 다시 1.0.98.N으로 올리지만 앱은 같은 버전으로 봅니다.
+- 드라이브 홈 1.1.0-beta.8(1.0.99.8, lunenk/DL3-DriveHome PR #19): beta.7은 HMG-API 버전을 차에 없는 `sed`·`head`로 읽어 우측 분할 화면 옵션을 켤 수 없었습니다.
+
 ## beta7: NEMESIS 1.17.1 미만 설치 거부 (Claude, 2026-12-01)
 
 사용자 지시("NEMESIS 1.16에서는 절대 설치되면 안 됨")로 `dl3.setup`과 `payload/`의 네 패키지 모두 `depends` 맨 앞에 `usb-handler@>=1.17.1`을 넣었습니다.
