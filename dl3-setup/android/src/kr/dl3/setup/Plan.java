@@ -30,7 +30,7 @@ final class Plan {
     // beta7 (Claude, 2026-12-01): 1.0.99.6 = 1.1.0-beta.6, beta5's code with depends usb-handler@>=1.17.1; beta2-5 update in place
     static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.6", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.5", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.5 (beta7: right split screen option, depends usb-handler@>=1.17.1)
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.6", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.6 (beta7: right split screen option via HMG-API, depends usb-handler@>=1.17.1)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
     // beta7 (Claude, 2026-12-01): 1.0.99.3 = 1.1.0-beta.3, beta2's mod with depends usb-handler@>=1.17.1; beta2 updates in place
     static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.3", STOCK_BETA2 = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
@@ -404,7 +404,7 @@ final class Plan {
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5").contains(f.pkgs.get(HOME));
     }
 
     /** beta7 (Claude, 2026-12-01): beta2's Stock AP, same id and signer, updates in place. */

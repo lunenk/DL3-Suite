@@ -39,9 +39,9 @@ STOCK = "hmgapi.dl3-stock-ap"
 STOCK_MOD = "dl3-stock-ap"
 STOCK_NAME = "DL3 Stock AP"
 STOCK_MOD_VERSION = "1.1.0-beta.3"
-# 1.1.0-beta.5: right split screen option, depends usb-handler@>=1.17.1 (lunenk/DL3-DriveHome PR #17)
-HOME = REPO / "releases/drive-home-1.0.99.5/DL3-DriveHome-1.0.99.5-NEMESIS.zip"
-HOME_SHA = "fecc426ae5827118243bf0824c51db275f572fde5f5bb0a6cd02f9e2f1b0e73c"
+# 1.1.0-beta.6: right split screen option (HMG-API mod, needs HMG-API 1.1.0 only to turn it on), depends usb-handler@>=1.17.1 (lunenk/DL3-DriveHome PR #17)
+HOME = REPO / "releases/drive-home-1.0.99.6/DL3-DriveHome-1.0.99.6-NEMESIS.zip"
+HOME_SHA = "ae8f8a070679a2c5a7b91aeacbf40a279ab402722c5373ed7cbb8db316b1a785"
 
 
 VERIFIED_MODELS = (

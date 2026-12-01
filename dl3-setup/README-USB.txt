@@ -7,7 +7,7 @@ DL3 통합 설치 beta7 (Stock AP · CarPlay + AA beta6, 시험판, 패키지 �
 
 설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.
 
-이 USB에는 DL3 Stock AP 1.1.0-beta.3(내장 Wi-Fi용), DL3 Wireless LAN AP 1.1.0-beta.3(무선 랜카드용), DL3 Wireless CarPlay + AA 1.1.0-beta.6(두 방식 공통), 드라이브 홈 1.1.0-beta.5가 들어 있습니다. 대상은 국내형 K5 DL3, DL322, DL3HEV, DL3HEV22의 260902 펌웨어입니다. NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨)과 HMG-API 1.1.0 이상이 필요합니다. NEMESIS 1.16 이하에서는 USB가 설치를 시작하지 않고, 모든 패키지도 조건(usb-handler 1.17.1 이상)으로 NEMESIS가 설치를 거부합니다(1.1.0과 코드가 같은 1.1.0-rc.10도 사용할 수 있습니다). 설치는 주차 상태에서 진행하세요.
+이 USB에는 DL3 Stock AP 1.1.0-beta.3(내장 Wi-Fi용), DL3 Wireless LAN AP 1.1.0-beta.3(무선 랜카드용), DL3 Wireless CarPlay + AA 1.1.0-beta.6(두 방식 공통), 드라이브 홈 1.1.0-beta.6이 들어 있습니다. 대상은 국내형 K5 DL3, DL322, DL3HEV, DL3HEV22의 260902 펌웨어입니다. NEMESIS 1.17.1 이상(1.17.2 호환성 검증됨)과 HMG-API 1.1.0 이상이 필요합니다. NEMESIS 1.16 이하에서는 USB가 설치를 시작하지 않고, 모든 패키지도 조건(usb-handler 1.17.1 이상)으로 NEMESIS가 설치를 거부합니다(1.1.0과 코드가 같은 1.1.0-rc.10도 사용할 수 있습니다). 설치는 주차 상태에서 진행하세요.
 
 내장 Wi-Fi와 무선 랜카드
 새로 설치할 때 통합 설치 앱이 처음 화면에서 설치 방법을 묻습니다. 무선 랜카드용 LAN AP와 내장 Wi-Fi용 Stock AP는 함께 설치되지 않습니다. DL3 Wireless CarPlay + AA는 두 방식에 같은 패키지를 씁니다.
@@ -26,7 +26,7 @@ beta7에서 바뀐 것 (실차 확인 전)
 - NEMESIS 1.16에서는 절대 설치되지 않도록 통합 설치와 들어 있는 다섯 패키지 모두에 NEMESIS 1.17.1 이상 조건을 넣었습니다(depends=usb-handler@>=1.17.1). 1.16에서는 USB를 쓰지 않고 패키지 ZIP을 따로 넣어도 NEMESIS가 거부합니다.
 - 그 조건 때문에 DL3 Stock AP는 1.1.0-beta.3, CarPlay + AA는 1.1.0-beta.6이 되었습니다. 기능은 beta.2·beta.5와 같습니다.
 - DL3 Wireless LAN AP 1.1.0-beta.3: beta.1에서 CarPlay보다 앞서던 hostapd·dnsmasq 우선순위를 AP가 켜진 뒤 보통으로 되돌렸습니다(beta.2 수정 포함).
-- 드라이브 홈 1.1.0-beta.5: 런처 메뉴에 우측 분할 화면 숨기기(DeFlight Split Screen Blocker NEMESIS 전용판 설치·제거, 기본 끔)가 생겼습니다. NEMESIS 1.17.1 미만이면 고를 수 없습니다.
+- 드라이브 홈 1.1.0-beta.6: 런처 메뉴에 우측 분할 화면 숨기기(Split Screen Blocker HMG-API판 설치·제거, 기본 끔)가 생겼습니다. 드라이브 홈 설치에는 HMG-API가 필요 없고, 이 옵션을 켤 때만 HMG-API 1.1.0을 확인해 없으면 이유와 함께 안내합니다.
 
 beta6에서 바뀐 것
 - 드라이브 홈 1.1.0-beta.3: 시계를 길게 눌러 여는 런처 메뉴에 ‘시동 안전 안내’가 생겼습니다. ‘자동으로 닫기’를 고르면 시동 때마다 나오는 순정 안전 안내(‘동의함’) 화면을 NEMESIS 스토어 패키지 local.hkmc.factory82와 같은 방법으로 닫습니다. 기본은 꺼짐(직접 ‘동의함’ 누르기)입니다. local.hkmc.factory82가 이미 설치되어 있으면 드라이브 홈은 호출하지 않습니다.
@@ -44,7 +44,7 @@ beta6에서 바뀐 것
 - beta1의 DL3 Stock AP + AA가 있으면 앱의 첫 단계가 ‘이전 시험판 제거’입니다. 지운 뒤 DL3 Stock AP와 DL3 Wireless CarPlay + AA를 차례로 설치하고, 다시 시작은 마지막에 한 번만 합니다.
 - USB 결과에 ‘자동 교체를 중단했습니다’가 표시되면, 안내된 기존 설치 도구의 이름과 버전을 확인하세요. 등록 상태가 정상일 때 NEMESIS 매니저의 My Packages에서 그 설치 도구 한 항목만 제거하고, 매니저를 닫은 뒤 USB를 다시 꽂습니다. 확인되지 않은 버전이나 등록 불일치가 표시되면 설치를 중단하세요.
 - DL3 Wireless CarPlay(1.0.1 이후)는 새 서명 키를 사용합니다. 이전 CarPlay 모드가 있으면 통합 설치 앱이 표시한 패키지 이름을 확인하고 해당하는 이전 CarPlay만 My Packages에서 제거하세요. 이전 CarPlay 제거와 재시작을 마친 뒤 통합 설치를 다시 엽니다. HMG-API나 NEMESIS를 제거하면 안 됩니다.
-- 드라이브 홈 1.0.4 이하나 1.1.0-beta.1~1.1.0-beta.4가 있으면 1.1.0-beta.5 업데이트로 표시됩니다. 이전 드라이브 홈을 업데이트할 때 배경화면·시계 설정이 초기화될 수 있습니다.
+- 드라이브 홈 1.0.4 이하나 1.1.0-beta.1~1.1.0-beta.5가 있으면 1.1.0-beta.6 업데이트로 표시됩니다. 이전 드라이브 홈을 업데이트할 때 배경화면·시계 설정이 초기화될 수 있습니다.
 
 패키지 설치 (내장 Wi-Fi로 설치하는 경우)
 1. 앱의 안내에 따라 DL3 Stock AP, DL3 Wireless CarPlay + AA, 드라이브 홈을 차례로 설치하고 ‘연결 허용’을 누릅니다.
