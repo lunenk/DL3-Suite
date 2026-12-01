@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (beta5, 1.0.99.5) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (beta6, 1.0.99.6) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,15 +17,16 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.99.5"   # 1.1.0-beta.5 (Claude, 2026-11-30)
+SETUP_VERSION = "1.0.99.6"   # 1.1.0-beta.6 (Claude, 2026-12-01)
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta2 splits beta1's Stock AP + AA: DL3 Stock AP (built-in Wi-Fi only) and DL3 Wireless CarPlay + AA for both ways
 # (dl3-setup/tools/stock_ap_component.py)
-HOTSPOT_VERSION = "1.0.1"
+# beta6: LAN AP 1.1.0-beta.1 (1.0.99.1, fast start for a proven dongle), built in lunenk/DL3HEV-Nemesis-CarPlay-TBT (dl3-rc10/lan_ap_fast.py)
+HOTSPOT_VERSION = "1.0.99.1"
 CARPLAY_VERSION = "1.0.99.5"   # beta5: beta4's setting removed, TBT phrase synonyms (tools/carplay_beta5_component.py)
 CARPLAY_NAME = "DL3 Wireless CarPlay + AA"
 CARPLAY_MOD_VERSION = "1.1.0-beta.5"
-COMPONENTS = REPO / "releases/dl3-components-1.0.2"          # the LAN AP
+COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.6"   # the LAN AP 1.1.0-beta.1
 BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.5"   # CarPlay + AA beta5 and Stock AP (beta2's, unchanged)
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
@@ -35,8 +36,8 @@ STOCK = "hmgapi.dl3-stock-ap"
 STOCK_MOD = "dl3-stock-ap"
 STOCK_NAME = "DL3 Stock AP"
 STOCK_MOD_VERSION = "1.1.0-beta.2"
-HOME = REPO / "releases/drive-home-1.0.99.2/DL3-DriveHome-1.0.99.2-NEMESIS.zip"
-HOME_SHA = "a13c0a5da656eeaab504f5e7a612e693325feaac0f24e46f728d438ac4d736fc"
+HOME = REPO / "releases/drive-home-1.0.99.3/DL3-DriveHome-1.0.99.3-NEMESIS.zip"   # 1.1.0-beta.3: startup safety notice option
+HOME_SHA = "4fbdff902b2f3597f0355db2d405c44c09cd7ac2c73e0c7c426e6c4a53c5f4bf"
 
 
 VERIFIED_MODELS = (
@@ -44,7 +45,7 @@ VERIFIED_MODELS = (
     "\n무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_FEATURE = "홈 화면에서 시계와 날씨를 확인하고, 폰 프로젝션의 연결 방식 아래에서 현재 재생 중인 곡명과 가수를 볼 수 있습니다."
+HOME_FEATURE = "홈 화면에서 시계와 날씨를 확인하고, 폰 프로젝션의 연결 방식 아래에서 현재 재생 중인 곡명과 가수를 볼 수 있습니다. 시동 안전 안내 자동 닫기 옵션(기본 끔)도 있습니다."
 HOME_CAUTION = "업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다."
 SETUP_FEATURE = "내장 Wi-Fi(Stock AP)나 무선랜카드(LAN AP)를 골라 CarPlay + AA, 드라이브 홈과 함께 설치·제거합니다."
 SETUP_CAUTION = "시험판입니다. 동글로 설치할 때는 설치 전 동글을 빼세요."

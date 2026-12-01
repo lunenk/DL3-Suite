@@ -16,14 +16,16 @@ final class Plan {
     static final String SELF = "dl3.setup";
     static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0";   // 1.0.99.10 is 1.1.0-rc.10, the same code as 1.1.0
     static final String NEMESIS_MIN = "1.17.1";
-    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
+    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.99.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
+    // beta6 (owner's request, 2026-12-01): LAN AP 1.0.99.1 = 1.1.0-beta.1, fast start for a proven dongle; 1.0.1 updates in place
+    static final String HOTSPOT_STABLE = "1.0.1";
     // beta2 (user decision, 2026-11-29): one CarPlay + AA package for both APs, 1.0.99.2 = 1.1.0-beta.2
     // beta3 (user request, 2026-11-30): 1.0.99.3 = 1.1.0-beta.3, Android Auto's ramps in the Korean stock numbers; beta2's updates in place
     // beta4 (user request, 2026-11-30): 1.0.99.4 = 1.1.0-beta.4, the test setting pascd_display_speed (default off); beta2's and beta3's update in place
     // beta5 (owner's decision after the car test, 2026-11-30): 1.0.99.5 = 1.1.0-beta.5, beta4's setting removed, TBT side phrase synonyms; beta2-4 update in place
     static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.5", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.2", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.2
+    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.3", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.3 (beta6: the startup safety notice option)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
     static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
     // beta1's Stock AP + AA (CarPlay's code on the built-in Wi-Fi in one package): taken off for the two above
@@ -152,12 +154,13 @@ final class Plan {
         Step off = stockOff(f);
         if (off != null) s.steps.add(off);
 
-        t = HOTSPOT_NAME + " " + HOTSPOT_VER;
+        t = HOTSPOT_NAME + " " + shown(HOTSPOT_VER);
         c = installed(f, HOTSPOT_CONFLICTS);
         if (HOTSPOT_VER.equals(hs) && HOTSPOT_NAME.equals(f.hotspotName)) s.steps.add(done(t));
         else if (hs != null && !legacyHotspot(f)) s.steps.add(unsupported(t, hs, WARNING));
         else if (c != null) s.steps.add(blocked(t, WARNING, removeGuide(c)));
-        else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다.",
+        else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다."
+                + (HOTSPOT_STABLE.equals(hs) ? "\n이전에 2분 이상 연결에 성공한 무선랜카드는 다음 부팅부터 더 빨리 연결하는 시험판으로 업데이트합니다." : ""),
                 HOTSPOT_NAME, HOTSPOT, WARNING));
 
         Step carplay = carplayRow(f, WARNING);
@@ -382,12 +385,13 @@ final class Plan {
     }
 
     private static boolean legacyHotspot(Facts f) {
+        if (HOTSPOT_NAME.equals(f.hotspotName)) return HOTSPOT_STABLE.equals(f.pkgs.get(HOTSPOT));   // beta6 (Claude, 2026-12-01)
         return OLD_HOTSPOT.equals(f.hotspotName)
                 && Arrays.asList("1.5.12", "1.5.14", "1.5.15", "1.5.16").contains(f.pkgs.get(HOTSPOT));
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2").contains(f.pkgs.get(HOME));
     }
 
     private static Step unsupported(String title, String installedVersion, String warning) {
@@ -397,7 +401,7 @@ final class Plan {
 
     static String updates(Facts f) {
         List<String> updates = new ArrayList<String>();
-        if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + HOTSPOT_VER);
+        if (legacyHotspot(f)) updates.add(HOTSPOT_NAME + " " + f.pkgs.get(HOTSPOT) + " → " + shown(HOTSPOT_VER));
         String home = f.pkgs.get(HOME);
         if (currentSignerCarplay(f)) updates.add(CARPLAY_NAME_102 + " " + f.pkgs.get(CARPLAY) + " → " + CARPLAY_NAME + " " + shown(CARPLAY_VER));
         if (betaCarplay(f)) updates.add(CARPLAY_NAME + " " + shown(f.pkgs.get(CARPLAY)) + " → " + shown(CARPLAY_VER));
