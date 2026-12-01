@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (beta8, 1.0.99.8) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (beta9, 1.0.99.9) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.99.8"   # 1.1.0-beta.8 (Claude, 2026-12-01: HMG-API-listed mods read right, Drive Home beta.8)
+SETUP_VERSION = "1.0.99.9"   # 1.1.0-beta.9 (Claude, 2026-12-01: CarPlay + AA beta.7; beta.8: HMG-API-listed mods read right, Drive Home beta.8)
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta2 splits beta1's Stock AP + AA: DL3 Stock AP (built-in Wi-Fi only) and DL3 Wireless CarPlay + AA for both ways
 # (dl3-setup/tools/stock_ap_component.py)
@@ -26,11 +26,11 @@ SETUP_VERSION = "1.0.99.8"   # 1.1.0-beta.8 (Claude, 2026-12-01: HMG-API-listed 
 # usb-handler@>=1.17.1 (tools/nemesis_min_beta7_component.py; LAN AP 1.1.0-beta.3 from lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #25)
 NEMESIS_MIN = "usb-handler@>=1.17.1"
 HOTSPOT_VERSION = "1.0.99.3"
-CARPLAY_VERSION = "1.0.99.6"   # beta6: beta5's code, NEMESIS condition
+CARPLAY_VERSION = "1.0.99.7"   # beta7: CarPlay again after a start (dl3_resume_carplay, tools/carplay_beta7_component.py); beta6: beta5's code, NEMESIS condition
 CARPLAY_NAME = "DL3 Wireless CarPlay + AA"
-CARPLAY_MOD_VERSION = "1.1.0-beta.6"
+CARPLAY_MOD_VERSION = "1.1.0-beta.7"
 COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.7"   # the LAN AP 1.1.0-beta.3
-BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.7"   # CarPlay + AA beta6 and Stock AP beta3
+BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.9"   # CarPlay + AA beta7 and Stock AP beta3 (beta7's)
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
