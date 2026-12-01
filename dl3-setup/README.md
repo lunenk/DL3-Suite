@@ -91,8 +91,8 @@ NEMESIS의 `usb-handler` 패키지 버전은 NEMESIS 버전과 같고(공개 소
 1.16은 exit 22(`dep-version`)로 거부합니다. NEMESIS 공식 패키지도 같은 방식(`usb-handler@>=1.17`)을 씁니다. USB(`start-setup.sh`)와 앱(`Plan.first`)의 1.17.1 확인은 그대로입니다.
 
 - CarPlay + AA 1.1.0-beta.6(1.0.99.6), Stock AP 1.1.0-beta.3(1.0.99.3): beta5·beta2의 코드에 조건·버전·문구만 바꿔 같은 키로 서명(`tools/nemesis_min_beta7_component.py`).
-- LAN AP 1.1.0-beta.3(1.0.99.3): lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #25(beta.2 우선순위 수정 + 조건). 드라이브 홈 1.1.0-beta.6(1.0.99.6): lunenk/DL3-DriveHome PR #17(우측 분할 화면은 HMG-API판).
-- `build_setup.py`는 다섯 패키지 어느 하나라도 조건이 없으면 USB를 만들지 않습니다. 앱은 LAN AP beta.1·beta.2, Stock AP beta.2, CarPlay + AA beta5, 드라이브 홈 beta.3~beta.5를 그 자리에서 업데이트합니다.
+- LAN AP 1.1.0-beta.3(1.0.99.3): lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #25(beta.2 우선순위 수정 + 조건). 드라이브 홈 1.1.0-beta.7(1.0.99.7): lunenk/DL3-DriveHome PR #17·#18(우측 분할 화면은 HMG-API판, 시동 안전 안내 더 빨리 닫기).
+- `build_setup.py`는 다섯 패키지 어느 하나라도 조건이 없으면 USB를 만들지 않습니다. 앱은 LAN AP beta.1·beta.2, Stock AP beta.2, CarPlay + AA beta5, 드라이브 홈 beta.3~beta.6을 그 자리에서 업데이트합니다.
 
 ## 실차 확인이 필요한 것
 

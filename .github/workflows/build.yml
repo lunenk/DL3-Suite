@@ -80,8 +80,8 @@ jobs:
             grep -F "android:label(" "$RUNNER_TEMP/manifest.txt" | grep -Fq "(Raw: \"$label\")"
           }
           verify_apk "$setup" kr.dl3.setup 17 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.0.99.7
-          unzip -p releases/drive-home-1.0.99.6/DL3-DriveHome-1.0.99.6-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
-          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 21 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.0.99.6
+          unzip -p releases/drive-home-1.0.99.7/DL3-DriveHome-1.0.99.7-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
+          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 22 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.0.99.7
       - name: Save the verified signed installer APK
         uses: actions/upload-artifact@v4
         with:

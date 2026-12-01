@@ -15,7 +15,7 @@ MODEL_LINES = (
     "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_APK_SHA = "011c308b9667b9ccffed07de2d59995d04298b104e44345806368056b31e913c"
+HOME_APK_SHA = "b474252c1f155d7891e453d2497afea14c9124ecb43508d3212029ae529a9122"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
 
 
@@ -42,7 +42,7 @@ def check_description(package, features, precautions=()):
 
 
 def check_home_payload(embedded):
-    original = RELEASES / "drive-home-1.0.99.6/DL3-DriveHome-1.0.99.6-NEMESIS.zip"
+    original = RELEASES / "drive-home-1.0.99.7/DL3-DriveHome-1.0.99.7-NEMESIS.zip"
     with ZipFile(original) as standalone:
         assert embedded.namelist() == standalone.namelist()
         for member in standalone.namelist():
