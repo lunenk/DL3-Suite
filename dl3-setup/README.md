@@ -84,6 +84,12 @@ python3 dl3-setup/build_setup.py \
 CI(`.github/workflows/dl3-setup.yml`)가 위를 모두 하고, Android 4.4 에뮬레이터에서 가짜 nemesis(`tests/fake-nemesis.sh`)로
 상태별 화면을 1280×456·800×480으로 찍습니다. 커밋 메시지에 `[commit-apk]`가 있으면 APK와 USB를 브랜치에 커밋합니다.
 
+## beta9: CarPlay + AA 1.1.0-beta.7 (Claude, 2026-12-01)
+
+- CarPlay + AA 1.1.0-beta.7(1.0.99.7): 시동 후 CarPlay 자동 복귀(설정 `dl3_resume_carplay`, 기본 켬). 소스 lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #26, 패키지 `tools/carplay_beta7_component.py`(이 저장소 PR #23). 부품은 `releases/dl3-components-1.1.0-beta.9/`(LAN AP·Stock AP는 beta.7 부품 그대로).
+- 설치 앱 1.0.99.9(코드 19): CarPlay + AA beta.2~beta.6(HMG-API가 올린 1.0.98.6 포함)을 그 자리에서 beta.7로 업데이트. USB는 설치 앱 1.0.99.8(코드 18)도 업데이트. 드라이브 홈은 beta.8 그대로.
+- 실차 미확인.
+
 ## beta8: HMG-API가 다시 올린 모드 항목 인식 (Claude, 2026-12-01)
 
 실차 보고: beta7 설치 뒤 다시 시작하면 CarPlay + AA 행이 "설치된 버전 1.0.98.6은 이 설치본으로 변경할 수 없습니다"로 막혔습니다.

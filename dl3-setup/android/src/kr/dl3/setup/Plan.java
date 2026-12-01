@@ -28,7 +28,8 @@ final class Plan {
     // beta4 (user request, 2026-11-30): 1.0.99.4 = 1.1.0-beta.4, the test setting pascd_display_speed (default off); beta2's and beta3's update in place
     // beta5 (owner's decision after the car test, 2026-11-30): 1.0.99.5 = 1.1.0-beta.5, beta4's setting removed, TBT side phrase synonyms; beta2-4 update in place
     // beta7 (Claude, 2026-12-01): 1.0.99.6 = 1.1.0-beta.6, beta5's code with depends usb-handler@>=1.17.1; beta2-5 update in place
-    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.6", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    // beta9 (Claude, 2026-12-01): 1.0.99.7 = 1.1.0-beta.7, CarPlay again after a start (dl3_resume_carplay); beta2-6 update in place
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.7", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_BETA6 = "1.0.99.6", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
     static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.8", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.8 (beta8: beta.7 + reads HMG-API's version on the unit; beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
@@ -270,18 +271,23 @@ final class Plan {
                 A_UNINSTALL, "내장 Wi-Fi 패키지 제거", id);
     }
 
+    /** beta9 (Claude, 2026-12-01): what CarPlay + AA 1.1.0-beta.7 adds over beta6 */
+    static final String RESUME = "시동 후 CarPlay가 늦게 연결되어 미디어 화면이 뜨면 CarPlay로 한 번 전환하는 기능이 추가됩니다.";
+
     /** DL3 Wireless CarPlay + AA, the same package on both ways. */
     private static Step carplayRow(Facts f, String warning) {
         String cp = f.pkgs.get(CARPLAY), t = CARPLAY_NAME + " " + shown(CARPLAY_VER), c = installed(f, CARPLAY_CONFLICTS);
         if (currentCarplay(f)) return done(t);
         if (cp != null && legacyCarplay(f)) return blocked(t, warning, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
                 + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
+        if (cp != null && betaCarplay(f) && CARPLAY_BETA6.equals(cp)) return put(t, cp, CARPLAY_VER,
+                RESUME + " 다른 CarPlay·Android Auto 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && betaCarplay(f) && CARPLAY_BETA5.equals(cp)) return put(t, cp, CARPLAY_VER,
-                "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 시험판으로 업데이트합니다. CarPlay·Android Auto 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
+                "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건이 바뀌고, " + RESUME + " 다른 CarPlay·Android Auto 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && betaCarplay(f)) return put(t, cp, CARPLAY_VER, (CARPLAY_BETA2.equals(cp)
                 ? "Android Auto 계기판의 고속도로 진입·진출 그림을 순정 번호로 바꾸고, " : "")
                 + "CarPlay 안내의 ‘고가도로’, ‘왼쪽·오른쪽’ 문구도 순정 고가차도·지하차도 그림으로 바꾸는 시험판으로 업데이트합니다."
-                + (CARPLAY_BETA4.equals(cp) ? " beta4의 계기판 속도 시험 설정은 빠집니다." : "") + " 다른 CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
+                + (CARPLAY_BETA4.equals(cp) ? " beta4의 계기판 속도 시험 설정은 빠집니다." : "") + " " + RESUME + " 다른 CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && currentSignerCarplay(f)) return put(t, cp, CARPLAY_VER,
                 "무선 Android Auto가 함께 들어간 시험판으로 바뀝니다. CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null) return unsupported(t, cp, warning);
@@ -392,7 +398,7 @@ final class Plan {
 
     /** beta3-beta7: beta2's to beta5's CarPlay + AA (1.0.99.2-1.0.99.5), same id and signer, update in place (Claude, 2026-11-30, 12-01). */
     private static boolean betaCarplay(Facts f) {
-        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4, CARPLAY_BETA5).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
+        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4, CARPLAY_BETA5, CARPLAY_BETA6).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
                 && needsHmgapi(f);
     }
 

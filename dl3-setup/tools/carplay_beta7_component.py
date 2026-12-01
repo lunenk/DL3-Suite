@@ -31,7 +31,7 @@ OLD_MOD, MOD_VERSION = "1.1.0-beta.6", "1.1.0-beta.7"
 OLD_PACKAGE, PACKAGE_VERSION = "1.0.99.6", "1.0.99.7"
 OLD_BETA = "시험판(beta6). ~beta5 업데이트(같은 서명). NEMESIS 1.17.1 이상. 내장 Wi-Fi·AA 실차 미확인."
 # NEMESIS shows at most 256 characters
-NEW_BETA = "시험판(beta7). ~beta6 업데이트(같은 서명). 시동 후 CarPlay 자동 복귀 추가. NEMESIS 1.17.1 이상. 실차 미확인."
+NEW_BETA = "시험판(beta7). ~beta6 업데이트(같은 서명). NEMESIS 1.17.1 이상. 시동 후 CarPlay 복귀."
 NEW_KEY, AFTER = "dl3_resume_carplay", "dl3_always_near"
 USB_DATA = """[nemesis]
 version=1.1
@@ -69,6 +69,10 @@ def carplay(wrapper_zip, key, hooks, entry):
     meta = wrapper["NEMESIS.data"]
     meta = base.replace_once(meta, f"\npackage-version={OLD_PACKAGE}\n", f"\npackage-version={PACKAGE_VERSION}\n")
     meta = base.replace_once(meta, OLD_BETA, NEW_BETA)
+    # NEMESIS 1.17.1 counts code points: detailed-desc at most 256 (build_setup.descriptor_fields checks the same)
+    text = meta.decode().split('detailed-desc="', 1)[1].split('"', 1)[0]
+    if len(text) > 256:
+        raise ValueError(f"detailed-desc is {len(text)} characters, NEMESIS allows 256")
     wrapper["NEMESIS.data"] = meta
     return base.pack(wrapper)
 

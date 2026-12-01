@@ -150,7 +150,7 @@ public final class PlanCheck {
         eq("stock rows", 5, s.steps.size());
         eq("check row not done before install", Plan.Kind.TODO, s.steps.get(4).kind);
         eq("stock row", "DL3 Stock AP 1.1.0-beta.3", s.steps.get(0).title);
-        eq("CarPlay + AA row second", "DL3 Wireless CarPlay + AA 1.1.0-beta.6", s.steps.get(1).title);
+        eq("CarPlay + AA row second", "DL3 Wireless CarPlay + AA 1.1.0-beta.7", s.steps.get(1).title);
         eq("check row last", Plan.WIFI_CHECK, s.steps.get(4).title);
         eq("stock 1: Stock AP", Plan.STOCK, s.current.pkg);
         eq("stock 1: install", Plan.A_INSTALL, s.current.action);
@@ -365,21 +365,21 @@ public final class PlanCheck {
         eq("ambiguous name", null, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor + "name=extra\n"));
         eq("ambiguous dependencies", null, Plan.installedVersion(meta, Plan.CARPLAY, 0, descriptor + "depends=extra\n"));
         // HMG-API 1.1.0's NEMESIS sync re-lists our mods as 1.0.98.N (its -beta.N), depends hmgapi@>=1.0 (Claude, 2026-12-01)
-        String synced = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=1.0.98.6\nname=" + Plan.CARPLAY_NAME
+        String synced = "id=" + Plan.CARPLAY + "\ninstalled=1\npackage-version=1.0.98.7\nname=" + Plan.CARPLAY_NAME
                 + "\ndepends=hmgapi@>=1.0,!wireless.projection\n";
         Plan.Facts sy = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.HOME, Plan.HOME_VER);
         sy.carplayName = sy.carplayDepends = null;
         sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced));
-        eq("HMG-API listing: our beta6", Plan.CARPLAY_VER, sy.pkgs.get(Plan.CARPLAY));
+        eq("HMG-API listing: our beta7", Plan.CARPLAY_VER, sy.pkgs.get(Plan.CARPLAY));
         eq("HMG-API listing: marked", true, sy.carplaySynced);
         eq("HMG-API listing: CarPlay row done", Plan.Kind.DONE, Plan.screen(sy).steps.get(1).kind);
         eq("HMG-API listing: nothing to update", null, Plan.updates(sy));
-        sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced.replace("1.0.98.6", "1.0.98.5")));
+        sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced.replace("1.0.98.7", "1.0.98.5")));
         eq("HMG-API listing of beta5: update", Plan.CARPLAY, cur(sy).pkg);
-        eq("HMG-API listing of beta5: update row", Plan.CARPLAY_NAME + " 1.1.0-beta.6 업데이트", cur(sy).title);
-        eq("HMG-API listing of beta5: listed", Plan.CARPLAY_NAME + " 1.1.0-beta.5 → 1.1.0-beta.6", Plan.updates(sy));
+        eq("HMG-API listing of beta5: update row", Plan.CARPLAY_NAME + " 1.1.0-beta.7 업데이트", cur(sy).title);
+        eq("HMG-API listing of beta5: listed", Plan.CARPLAY_NAME + " 1.1.0-beta.5 → 1.1.0-beta.7", Plan.updates(sy));
         sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced.replace("hmgapi@>=1.0,", "hmgapi@>=1.0.99.10,")));
-        eq("1.0.98.6 that isn't HMG-API's listing", "1.0.98.6", sy.pkgs.get(Plan.CARPLAY));
+        eq("1.0.98.7 that isn't HMG-API's listing", "1.0.98.7", sy.pkgs.get(Plan.CARPLAY));
         eq("1.0.98.6 that isn't HMG-API's listing: not marked", false, sy.carplaySynced);
         eq("1.0.98.6 that isn't HMG-API's listing: unsupported", Plan.Kind.BLOCKED, Plan.screen(sy).steps.get(1).kind);
         eq("HMG-API's own row keeps its version", null, Plan.syncedVersion("hmgapi", "1.1.0", "hmgapi@>=1.0"));
@@ -548,7 +548,7 @@ public final class PlanCheck {
 
         // which rows the right side is about
         Plan.Screen sc = Plan.screen(unit("1.17.1", Plan.HMGAPI, Plan.HMGAPI_VER, Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "2.1.0"));
-        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay + AA 1.1.0-beta.6", marked(sc));
+        eq("blocked CarPlay row is the one marked", "DL3 Wireless CarPlay + AA 1.1.0-beta.7", marked(sc));
         sc = Plan.screen(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("install marks one package", 1, count(sc));
 
@@ -621,22 +621,22 @@ public final class PlanCheck {
             f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, v, Plan.HOME, Plan.HOME_VER);
             f.carplayName = Plan.CARPLAY_NAME_102;
             f.carplayDepends = Plan.HOTSPOT + "@>=1.0.1,hmgapi@>=1.0.99.10,!wireless.projection";
-            eq("CarPlay " + v + " update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.6 업데이트", cur(f).title);
+            eq("CarPlay " + v + " update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.7 업데이트", cur(f).title);
             eq("CarPlay " + v + " update button", "DL3 Wireless CarPlay + AA 업데이트", cur(f).button);
-            eq("CarPlay " + v + " update says from what", true, cur(f).guide.contains("현재 버전 " + v + "에서 1.1.0-beta.6 버전으로"));
-            eq("CarPlay " + v + " listed", "DL3 Wireless CarPlay " + v + " → DL3 Wireless CarPlay + AA 1.1.0-beta.6", Plan.updates(f));
+            eq("CarPlay " + v + " update says from what", true, cur(f).guide.contains("현재 버전 " + v + "에서 1.1.0-beta.7 버전으로"));
+            eq("CarPlay " + v + " listed", "DL3 Wireless CarPlay " + v + " → DL3 Wireless CarPlay + AA 1.1.0-beta.7", Plan.updates(f));
         }
         // beta3-beta5 (Claude, 2026-11-30): beta2's, beta3's and beta4's CarPlay + AA (1.0.99.2-1.0.99.4) update in place to beta6 (beta7's Suite), on both ways
         for (String[] v : new String[][]{{"1.0.99.2", "1.1.0-beta.2"}, {"1.0.99.3", "1.1.0-beta.3"}, {"1.0.99.4", "1.1.0-beta.4"}}) {
             Plan.Facts b = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, v[0], Plan.HOME, Plan.HOME_VER);
             b.carplayName = Plan.CARPLAY_NAME;
             b.carplayDepends = "hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa";
-            eq(v[1] + " CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.6 업데이트", cur(b).title);
-            eq(v[1] + " CarPlay + AA update says from what", true, cur(b).guide.contains("현재 버전 " + v[1] + "에서 1.1.0-beta.6 버전으로"));
+            eq(v[1] + " CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.7 업데이트", cur(b).title);
+            eq(v[1] + " CarPlay + AA update says from what", true, cur(b).guide.contains("현재 버전 " + v[1] + "에서 1.1.0-beta.7 버전으로"));
             eq(v[1] + " CarPlay + AA update says why (TBT phrases)", true, cur(b).guide.contains("고가도로"));
             eq(v[1] + " CarPlay + AA update says the speed setting goes only from beta4", "1.0.99.4".equals(v[0]), cur(b).guide.contains("계기판 속도 시험 설정은 빠집니다"));
             eq(v[1] + " CarPlay + AA update mentions AA ramps only from beta2", "1.0.99.2".equals(v[0]), cur(b).guide.contains("Android Auto"));
-            eq(v[1] + " CarPlay + AA listed", "DL3 Wireless CarPlay + AA " + v[1] + " → 1.1.0-beta.6", Plan.updates(b));
+            eq(v[1] + " CarPlay + AA listed", "DL3 Wireless CarPlay + AA " + v[1] + " → 1.1.0-beta.7", Plan.updates(b));
             b.carplayDepends = "!hmgapi.dl3-stock-ap-aa";
             eq(v[1] + " without the HMG-API floor: not this package's update", null, Plan.updates(b));
             b.carplayDepends = "hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa";
@@ -647,7 +647,7 @@ public final class PlanCheck {
         f.pkgs.put(Plan.HOME, "1.0.2");
         f.hotspotName = Plan.OLD_HOTSPOT;
         f.pkgs.put(Plan.HOTSPOT, "1.5.16");
-        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.1.0-beta.3\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.6\n드라이브 홈 1.0.2 → 1.1.0-beta.8", Plan.updates(f));
+        eq("three updates", "DL3 Wireless LAN AP 1.5.16 → 1.1.0-beta.3\nDL3 Wireless CarPlay 1.0.1 → DL3 Wireless CarPlay + AA 1.1.0-beta.7\n드라이브 홈 1.0.2 → 1.1.0-beta.8", Plan.updates(f));
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.1", Plan.HOME, Plan.HOME_VER);
         f.carplayName = Plan.OLD_CARPLAY;
         eq("1.0.1 under another name: not updated", null, Plan.updates(f));
@@ -656,9 +656,16 @@ public final class PlanCheck {
         f = unit("1.17.1", "hmgapi", "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER, Plan.CARPLAY, "1.0.99.5", Plan.HOME, Plan.HOME_VER);
         f.carplayName = Plan.CARPLAY_NAME;
         f.carplayDepends = "hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa";
-        eq("beta5 CarPlay + AA listed", "DL3 Wireless CarPlay + AA 1.1.0-beta.5 → 1.1.0-beta.6", Plan.updates(f));
-        eq("beta5 CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.6 업데이트", cur(f).title);
-        eq("beta5 CarPlay + AA update says why", true, cur(f).guide.contains("NEMESIS 1.17.1 이상에서만") && !cur(f).guide.contains("고가도로"));
+        eq("beta5 CarPlay + AA listed", "DL3 Wireless CarPlay + AA 1.1.0-beta.5 → 1.1.0-beta.7", Plan.updates(f));
+        eq("beta5 CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.7 업데이트", cur(f).title);
+        eq("beta5 CarPlay + AA update says why", true, cur(f).guide.contains("NEMESIS 1.17.1 이상에서만") && cur(f).guide.contains(Plan.RESUME) && !cur(f).guide.contains("고가도로"));
+        // beta9 (Claude, 2026-12-01): beta6's CarPlay + AA (also as HMG-API's 1.0.98.6 listing) updates in place to beta7
+        f.pkgs.put(Plan.CARPLAY, "1.0.99.6");
+        eq("beta6 CarPlay + AA listed", "DL3 Wireless CarPlay + AA 1.1.0-beta.6 → 1.1.0-beta.7", Plan.updates(f));
+        eq("beta6 CarPlay + AA update row", "DL3 Wireless CarPlay + AA 1.1.0-beta.7 업데이트", cur(f).title);
+        eq("beta6 CarPlay + AA update says why", true, cur(f).guide.contains(Plan.RESUME) && !cur(f).guide.contains("NEMESIS 1.17.1 이상에서만"));
+        sy.pkgs.put(Plan.CARPLAY, Plan.installedVersion(sy, Plan.CARPLAY, 0, synced.replace("1.0.98.7", "1.0.98.6")));
+        eq("HMG-API listing of beta6: update", "DL3 Wireless CarPlay + AA 1.1.0-beta.6 → 1.1.0-beta.7", Plan.updates(sy));
 
         // the first screen: requirements and a start button, nothing marked, nothing run
         Plan.Screen st = Plan.first(unit("1.17.1", "hmgapi", "1.0.99.8"));
@@ -667,7 +674,7 @@ public final class PlanCheck {
         st = Plan.first(unit("1.17.1", "hmgapi", "1.1.0"));
         eq("first: start button", Plan.A_START, st.current.action);
         eq("AP label", "DL3 Wireless LAN AP 1.1.0-beta.3", st.steps.get(0).title);
-        eq("CarPlay label", "DL3 Wireless CarPlay + AA 1.1.0-beta.6", st.steps.get(1).title);
+        eq("CarPlay label", "DL3 Wireless CarPlay + AA 1.1.0-beta.7", st.steps.get(1).title);
         eq("Drive Home label", "드라이브 홈 1.1.0-beta.8", st.steps.get(2).title);
         notice("before installation", st.current);
         for (int i = 0; i < 3; i++) notice("package " + i, st.steps.get(i));
