@@ -168,8 +168,8 @@ public class Setup extends Activity {
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         primary = Ui.button(this, true);
         secondary = Ui.button(this, false);
-        buttons.addView(primary, new LinearLayout.LayoutParams(-2, (int) Ui.dp(this, 64)));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, (int) Ui.dp(this, 64));
+        buttons.addView(primary, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
         bp.leftMargin = (int) Ui.dp(this, 16);
         buttons.addView(secondary, bp);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
