@@ -42,7 +42,8 @@ public class Setup extends Activity {
     private static final String HOTSPOT_FEATURE = "/system/etc/permissions/com.hkmc.software.wifihotspot.xml";
 
     private final Handler main = new Handler();
-    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    // A recreated Activity must wait for the previous instance's NEMESIS command.
+    private static final ExecutorService work = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private LinearLayout list;
     private TextView title, guide, log;
@@ -141,6 +142,7 @@ public class Setup extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         title = Ui.text(this, Ui.TITLE, Ui.TEXT, Ui.semibold);
+        title.setText("설치 상태 확인");
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         spinner = new ProgressBar(this);
         spinner.setIndeterminate(true);
@@ -187,6 +189,8 @@ public class Setup extends Activity {
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         primary = Ui.button(this, true);
         secondary = Ui.button(this, false);
+        primary.setVisibility(View.GONE);
+        secondary.setVisibility(View.GONE);
         buttons.addView(primary, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
         bp.leftMargin = (int) Ui.dp(this, 16);
@@ -280,7 +284,7 @@ public class Setup extends Activity {
 
     private void refresh(final String output) {
         main.removeCallbacks(poll);
-        if (reading || isFinishing() || isDestroyed()) return;
+        if (running || reading || isFinishing() || isDestroyed()) return;
         reading = true;
         primary.setEnabled(false);
         secondary.setEnabled(false);
@@ -591,8 +595,7 @@ public class Setup extends Activity {
     @Override
     protected void onDestroy() {
         main.removeCallbacks(poll);
-        // Closing the view must not interrupt a command already handed to NEMESIS.
-        work.shutdown();
+        // The process-wide executor also serves a newly created Activity.
         super.onDestroy();
     }
 }

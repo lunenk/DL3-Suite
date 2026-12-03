@@ -752,11 +752,18 @@ public final class PlanCheck {
         eq("unreadable registry blocks selection", Plan.A_REFRESH, Plan.view(f, null, Plan.HOME).current.action);
 
         f = unit("1.17.1", Plan.HMGAPI, "1.1.0");
+        Plan.Step preparation = Plan.view(f, null, Plan.HOTSPOT).current;
+        eq("selecting AP does not bypass preparation", Plan.A_START, preparation.action);
+        eq("AP selection keeps unplug instruction", true, preparation.guide.contains("AX900mini가 꽂혀 있으면 뽑아 주세요."));
+        eq("AP selection keeps Hooks on instruction", true, preparation.guide.contains("‘Hooks on’"));
         eq("CarPlay cannot skip AP install", Plan.A_NONE, Plan.view(f, Plan.A_START, Plan.CARPLAY).current.action);
         eq("network cannot skip packages", Plan.A_NONE, Plan.view(f, Plan.A_START, Plan.FIREWALL).current.action);
         eq("Home is independent on fresh install", Plan.A_INSTALL, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
         f.wifiPath = Plan.PATH_STOCK;
         f.wifi = Plan.WIFI_SEEN;
+        preparation = Plan.view(f, null, Plan.STOCK).current;
+        eq("stock AP selection keeps preparation", Plan.A_START, preparation.action);
+        eq("stock AP preparation has no dongle demand", false, preparation.guide.contains("AX900mini가 꽂혀 있으면"));
         eq("Home independent on stock AP path", Plan.A_INSTALL, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
         eq("stock AP chosen by stable package key", Plan.STOCK, Plan.view(f, Plan.A_START, Plan.STOCK).current.pkg);
         f.wifiPath = null;

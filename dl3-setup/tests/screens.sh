@@ -241,6 +241,11 @@ adb shell input keyevent 4
 adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1
 verify_navigation false
 capture "select-5-submitting"
+# Leaving and resuming during submission must preserve the command's eventual result.
+adb shell input keyevent 3
+adb shell am start -n kr.dl3.setup/.Setup >/dev/null
+adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1
+verify_navigation false
 adb shell "rm $F/hold-add"
 wait_for_text "queued 1 kr.drive.home.zip"
 adb pull "$F/calls" "$tmp/calls" >/dev/null
@@ -254,6 +259,34 @@ coordinates=$(button_coordinates "드라이브 홈 1.1.0, 완료")
 adb shell input tap $coordinates
 wait_for_text "다시 시작"
 capture "select-6-home-only-restart"
+adb shell pm clear kr.dl3.setup >/dev/null
+# Recreate the Activity while queue submission is held. The new instance must wait
+# for the same process-wide executor rather than submitting the package twice.
+state 1.17.1 "$hmg$ap$cp_unknown$home_old" '' yes
+show_screen started "설치된 버전 9.9"
+coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+adb shell input tap $coordinates
+wait_for_text "드라이브 홈 업데이트"
+coordinates=$(button_coordinates "드라이브 홈 업데이트")
+adb shell "touch $F/hold-add; chmod 666 $F/queue"
+adb shell input tap $coordinates
+for i in $(seq 1 15); do
+    if adb shell cat "$F/submissions" | grep -F '/payload/kr.drive.home.zip' >/dev/null; then break; fi
+    sleep 1
+done
+adb shell wm size 1280x456
+wait_for_text "설치 상태 확인"
+if adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'text="드라이브 홈 업데이트"'; then exit 1; fi
+capture "select-7-recreated-during-submission"
+adb shell "rm $F/hold-add"
+wait_for_text "설치하는 중"
+verify_navigation
+coordinates=$(button_coordinates "닫기")
+adb shell input tap $coordinates
+sleep 1
+adb shell cat "$F/queue" | grep -F '9 queued install kr.drive.home rc=0 unclean=0' >/dev/null
+adb pull "$F/submissions" "$tmp/submissions" >/dev/null
+test "$(tr -d '\r' < "$tmp/submissions")" = /data/nemesis/apps/dl3.setup/payload/kr.drive.home.zip
 adb shell pm clear kr.dl3.setup >/dev/null
 # The install button was drawn while the registry was valid. A directory appearing
 # before the press must block queue submission and refresh the displayed step.

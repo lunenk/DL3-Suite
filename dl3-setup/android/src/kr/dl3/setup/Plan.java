@@ -609,11 +609,15 @@ final class Plan {
             boolean restart = independentHome && f.rebootFor != null;
             row = new Step(row.title, Kind.DONE,
                     (version == null ? "완료된 항목입니다." : "현재 버전 " + shown(version) + "\n설치되어 있습니다.")
-                            + (restart ? "\n변경 사항을 적용하려면 다시 시작해 주세요." : ""),
+                            + (restart ? "\n변경 사항을 적용하려면 다시 시작해 주세요." : "")
+                            + (independentHome ? "\n다른 패키지도 설치하려면 ‘뒤로’를 눌러 계속해 주세요. 모두 마친 뒤 다시 시작해도 됩니다." : ""),
                     restart ? A_REBOOT : A_NONE, restart ? "다시 시작" : null, row.pkg);
         } else if (row.kind != Kind.BLOCKED && !key(row).equals(key(next)) && !independentHome) {
             row = new Step(row.title, row.kind, "먼저 ‘" + next.title + "’ 단계를 완료해 주세요.\n\n" + row.guide,
                     A_NONE, null, row.pkg);
+        }
+        if (mode == null && !independentHome && A_INSTALL.equals(row.action) && A_START.equals(s.current.action)) {
+            row = new Step(row.title, row.kind, s.current.guide, A_START, s.current.button, row.pkg);
         }
         s.current = row;
         s.altLabel = s.altAction = null;
