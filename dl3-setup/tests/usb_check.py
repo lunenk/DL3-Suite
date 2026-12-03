@@ -8,10 +8,22 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+
+def check_shell_bytes(archive, prefix=""):
+    for name in archive.namelist():
+        if name.endswith(".sh"):
+            assert b"\r" not in archive.read(name), f"Non-POSIX shell line endings: {prefix}{name}"
+        elif name.endswith((".zip", ".apk")):
+            with ZipFile(io.BytesIO(archive.read(name))) as nested:
+                check_shell_bytes(nested, prefix + name + "!/")
+
+
 with TemporaryDirectory() as temp:
     root = Path(temp)
     usb = root / "usb"
     with ZipFile(sys.argv[1]) as package:
+        # Check the actual release bytes before read_text() normalizes newlines.
+        check_shell_bytes(package)
         package.extractall(usb)
     assert "type=execute\npath=start-setup.sh" in (usb / "NEMESIS.data").read_text()
     base = root / "data/nemesis"
@@ -52,7 +64,7 @@ case "$1:$2" in
     pkg-info:*)
         case "$2" in
             dl3.setup) v=$(cat version) || exit 1 ;;
-            */packages/dl3.setup.zip) v=1.0.99.9 ;;
+            */packages/dl3.setup.zip) v=1.1.0 ;;
             dl3.carplay.hotspot|hmgapi.k5-dl3-usb-carplay|kr.drive.home) cat "meta-$2" 2>/dev/null; exit $? ;;
             *) exit 1 ;;
         esac
@@ -68,8 +80,8 @@ case "$1:$2" in
                 cp release/dl3.setup/app/DL3Setup.apk data/app/kr.dl3.setup-1.apk
                 echo 'dl3.setup|DL3 통합 설치|0|application' >> data/nemesis/packages.db
             fi
-            echo 1.0.99.9 > version
-            echo "1.0.99.9 19" > android-build
+            echo 1.1.0 > version
+            echo "1.1.0 21" > android-build
         fi
         ;;
     *) exit 1 ;;
@@ -163,7 +175,7 @@ echo "    versionName=$name"
             # The released 1.0.1 (code 7) is updated in place through the NEMESIS queue.
             device(f"echo 1.0.1 > {remote}/version && echo '1.0.1 7' > {remote}/android-build")
             device(start)
-            assert "1.0.1 → 1.0.99.9 업데이트" in report() and "1.0.99.9 설치 완료" in report(), report()
+            assert "1.0.1 → 1.1.0 업데이트" in report() and "1.1.0 설치 완료" in report(), report()
             device(start)
             assert "이미" in report()
             device(f"cd {remote} && cp three.db data/nemesis/packages.db")
@@ -172,7 +184,7 @@ echo "    versionName=$name"
             held("등록되지 않은 Android")
             device(f"cd {remote} && rm android-build")
             device(start)
-            assert "1.0.99.9 설치 완료" in report()
+            assert "1.1.0 설치 완료" in report()
             device(f"cmp {remote}/before.db {remote}/usb/DL3-packages-before-2.db")
             device(start)
             assert "이미" in report() and device(f"cat {remote}/calls").count("queue add") == 2
@@ -202,12 +214,12 @@ echo "    versionName=$name"
         android.write_text(build + "\n")
         run(False, 0, "기존 설치기를 보존")
     # The released 1.0.1 (codes 6 and 7), 1.0.2 (code 8) and 1.0.3 (code 10) are updated in place through the NEMESIS queue, with a backup.
-    for label, code in (("1.0.1", "6"), ("1.0.1", "7"), ("1.0.2", "8"), ("1.0.3", "10"), ("1.0.99.1", "11"), ("1.0.99.2", "12"), ("1.0.99.3", "13"), ("1.0.99.4", "14"), ("1.0.99.5", "15"), ("1.0.99.6", "16"), ("1.0.99.7", "17"), ("1.0.99.8", "18")):
+    for label, code in (("1.0.1", "6"), ("1.0.1", "7"), ("1.0.2", "8"), ("1.0.3", "10"), ("1.0.99.1", "11"), ("1.0.99.2", "12"), ("1.0.99.3", "13"), ("1.0.99.4", "14"), ("1.0.99.5", "15"), ("1.0.99.6", "16"), ("1.0.99.7", "17"), ("1.0.99.8", "18"), ("1.0.99.9", "19"), ("1.0.99.9.1", "20")):
         version.write_text(label + "\n")
         android.write_text(f"{label} {code}\n")
-        run(True, 1, f"{label} → 1.0.99.9 업데이트")
+        run(True, 1, f"{label} → 1.1.0 업데이트")
         assert (usb / "DL3-packages-before-1.db").read_bytes() == full and db.read_bytes() == full
-        assert android.read_text() == "1.0.99.9 19\n"
+        assert android.read_text() == "1.1.0 21\n"
         run(True, 0, "이미 DL3 통합 설치")
         for backup in usb.glob("DL3-packages-before-*.db"):
             backup.unlink()
@@ -242,7 +254,7 @@ echo "    versionName=$name"
     run(False, 1, "작업 7 중단")
     (root / "fail-job").unlink()
     (root / "queue").write_text("")
-    run(True, 1, "1.0.99.9 설치 완료")
+    run(True, 1, "1.1.0 설치 완료")
     assert set(db.read_text().splitlines()) == set(full.decode().splitlines())
     assert (usb / "DL3-packages-before-1.db").read_bytes() == initial
     assert (usb / "DL3-packages-before-2.db").read_bytes() == initial

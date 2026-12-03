@@ -16,25 +16,25 @@ final class Plan {
     static final String SELF = "dl3.setup";
     static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0";   // 1.0.99.10 is 1.1.0-rc.10, the same code as 1.1.0
     static final String NEMESIS_MIN = "1.17.1";
-    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.0.99.3", HOTSPOT_NAME = "DL3 Wireless LAN AP";
+    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.1.0", HOTSPOT_NAME = "DL3 Wireless LAN AP";
     // beta6 (owner's request, 2026-12-01): LAN AP 1.0.99.1 = 1.1.0-beta.1, fast start for a proven dongle; 1.0.1 updates in place
     static final String HOTSPOT_STABLE = "1.0.1";
     // beta7 (owner's instruction, 2026-12-01: never on NEMESIS 1.16): every bundled package and dl3.setup itself
     // has depends usb-handler@>=1.17.1. LAN AP 1.0.99.3 = 1.1.0-beta.3 (beta.2's priority fix + that condition);
     // beta.1 and beta.2 update in place
-    static final String HOTSPOT_BETA1 = "1.0.99.1", HOTSPOT_BETA2 = "1.0.99.2";
+    static final String HOTSPOT_BETA1 = "1.0.99.1", HOTSPOT_BETA2 = "1.0.99.2", HOTSPOT_BETA3 = "1.0.99.3";
     // beta2 (user decision, 2026-11-29): one CarPlay + AA package for both APs, 1.0.99.2 = 1.1.0-beta.2
     // beta3 (user request, 2026-11-30): 1.0.99.3 = 1.1.0-beta.3, Android Auto's ramps in the Korean stock numbers; beta2's updates in place
     // beta4 (user request, 2026-11-30): 1.0.99.4 = 1.1.0-beta.4, the test setting pascd_display_speed (default off); beta2's and beta3's update in place
     // beta5 (owner's decision after the car test, 2026-11-30): 1.0.99.5 = 1.1.0-beta.5, beta4's setting removed, TBT side phrase synonyms; beta2-4 update in place
     // beta7 (Claude, 2026-12-01): 1.0.99.6 = 1.1.0-beta.6, beta5's code with depends usb-handler@>=1.17.1; beta2-5 update in place
     // beta9 (Claude, 2026-12-01): 1.0.99.7 = 1.1.0-beta.7, CarPlay again after a start (dl3_resume_carplay); beta2-6 update in place
-    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.0.99.7", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_BETA6 = "1.0.99.6", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
+    static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.1.0", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_BETA6 = "1.0.99.6", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
-    static final String HOME = "kr.drive.home", HOME_VER = "1.0.99.8", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.8 (beta8: beta.7 + reads HMG-API's version on the unit; beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
+    static final String HOME = "kr.drive.home", HOME_VER = "1.1.0", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.8 (beta8: beta.7 + reads HMG-API's version on the unit; beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
     // beta7 (Claude, 2026-12-01): 1.0.99.3 = 1.1.0-beta.3, beta2's mod with depends usb-handler@>=1.17.1; beta2 updates in place
-    static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.0.99.3", STOCK_BETA2 = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
+    static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.1.0", STOCK_BETA2 = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
     // beta1's Stock AP + AA (CarPlay's code on the built-in Wi-Fi in one package): taken off for the two above
     static final String OLD_STOCK = "hmgapi.dl3-stock-ap-aa", OLD_STOCK_NAME = "DL3 Stock AP + AA", OLD_STOCK_MOD = "dl3-stock-ap-aa";
 
@@ -114,7 +114,7 @@ final class Plan {
 
     private static final String MANAGER = "NEMESIS 매니저 열기";
     private static final String WARNING = "이 패키지는 K5 DL3와 Apple CarPlay 조합에서만 동작을 확인했습니다.\n무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다.\n\n설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.";
-    private static final String STOCK_WARNING = "이 패키지는 시험판입니다. 내장 Wi-Fi가 있는 K5 DL3에서 아직 실차 확인 전입니다.\n\n설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.";
+    private static final String STOCK_WARNING = "내장 Wi-Fi가 있는 K5 DL3에서 아직 실차 확인 전입니다.\n\n설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다.";
     private static final String STOCK_ANTENNA_TIP = "오른쪽 위 안테나 아이콘을 누르면 내장 Wi-Fi 상태를 볼 수 있습니다.\n무선랜카드 상태가 보이면 시계를 길게 눌러 ‘Wi-Fi 표시’를 ‘순정 AP’로 바꿔 주세요.";
     private static final String CONNECT_PHONE = "아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 차량에 연결해 주세요.\n처음 연결할 때는 안전한 곳에 주차한 뒤 폰의 Wi-Fi와 Bluetooth를 켜 주세요.";
     static final String WIFI_CHECK = "내장 Wi-Fi 확인";
@@ -164,19 +164,22 @@ final class Plan {
 
         t = HOTSPOT_NAME + " " + shown(HOTSPOT_VER);
         c = installed(f, HOTSPOT_CONFLICTS);
-        if (HOTSPOT_VER.equals(hs) && HOTSPOT_NAME.equals(f.hotspotName)) s.steps.add(done(t));
-        else if (hs != null && !legacyHotspot(f)) s.steps.add(unsupported(t, hs, WARNING));
-        else if (c != null) s.steps.add(blocked(t, WARNING, removeGuide(c)));
-        else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다."
-                + (HOTSPOT_STABLE.equals(hs) ? "\n이전에 2분 이상 연결에 성공한 무선랜카드는 다음 부팅부터 더 빨리 연결하는 시험판으로 업데이트합니다."
-                : HOTSPOT_BETA1.equals(hs) ? "\nbeta.1에서 CarPlay보다 앞서던 hostapd·dnsmasq 우선순위를 보통으로 되돌린 시험판으로 업데이트합니다."
-                : HOTSPOT_BETA2.equals(hs) ? "\nNEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 시험판으로 업데이트합니다." : ""),
-                HOTSPOT_NAME, HOTSPOT, WARNING));
+        Step ap;
+        if (HOTSPOT_VER.equals(hs) && HOTSPOT_NAME.equals(f.hotspotName)) ap = done(t);
+        else if (hs != null && !legacyHotspot(f)) ap = unsupported(t, hs, WARNING);
+        else if (c != null) ap = blocked(t, WARNING, removeGuide(c));
+        else ap = put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다."
+                + (HOTSPOT_STABLE.equals(hs) ? "\n이전에 2분 이상 연결에 성공한 무선랜카드는 다음 부팅부터 더 빨리 연결하는 버전으로 업데이트합니다."
+                : HOTSPOT_BETA1.equals(hs) ? "\nbeta.1에서 CarPlay보다 앞서던 hostapd·dnsmasq 우선순위를 보통으로 되돌린 버전으로 업데이트합니다."
+                : HOTSPOT_BETA2.equals(hs) ? "\nNEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건을 적용한 버전으로 업데이트합니다."
+                : (HOTSPOT_BETA3.equals(hs) || "1.0.99.3.1".equals(hs)) ? "\n무선랜카드 서비스의 반복 조회를 줄이고 DHCP 복구 중 AP를 유지하는 버전으로 업데이트합니다." : ""),
+                HOTSPOT_NAME, HOTSPOT, WARNING);
+        s.steps.add(packageRow(HOTSPOT, ap));
 
-        Step carplay = carplayRow(f, WARNING);
+        Step carplay = packageRow(CARPLAY, carplayRow(f, WARNING));
         s.steps.add(carplay);
 
-        s.steps.add(home(f, WARNING));
+        s.steps.add(packageRow(HOME, home(f, WARNING)));
 
         t = FIREWALL;
         if (allowed(f)) s.steps.add(done(t));
@@ -238,7 +241,7 @@ final class Plan {
         }
         String pick = f.wifi == null
                 ? "‘AX900mini 있음’을 눌러 주세요.\nipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다."
-                : "가지고 있는 것을 골라 주세요.\n‘순정 Wi-Fi 모듈 있음’: 차량 내장 Wi-Fi로 무선 CarPlay와 Android Auto를 설치합니다(시험판).\n"
+                : "가지고 있는 것을 골라 주세요.\n‘순정 Wi-Fi 모듈 있음’: 차량 내장 Wi-Fi로 무선 CarPlay와 Android Auto를 설치합니다.\n"
                         + "‘AX900mini 있음’: ipTIME AX900mini 무선랜카드로 무선 CarPlay를 설치합니다.";
         // the module first, so it shows without scrolling
         String text = "이 차량의 Wi-Fi 정보\n" + moduleText(f) + "\n\n"
@@ -280,16 +283,18 @@ final class Plan {
         if (currentCarplay(f)) return done(t);
         if (cp != null && legacyCarplay(f)) return blocked(t, warning, "기존 CarPlay와 새 패키지의 서명자가 다릅니다.\nNEMESIS 매니저의 My Packages에서 ‘"
                 + f.carplayName + "’만 선택하고 Uninstall을 누르세요.\n제거가 끝나면 매니저를 닫고 ‘DL3 통합 설치’로 돌아오세요.");
+        if ("1.0.99.7".equals(cp) && betaCarplay(f)) return put(t, cp, CARPLAY_VER,
+                "기존 CarPlay·Android Auto 동작을 유지하는 정식 버전으로 업데이트합니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && betaCarplay(f) && CARPLAY_BETA6.equals(cp)) return put(t, cp, CARPLAY_VER,
                 RESUME + " 다른 CarPlay·Android Auto 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && betaCarplay(f) && CARPLAY_BETA5.equals(cp)) return put(t, cp, CARPLAY_VER,
                 "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건이 바뀌고, " + RESUME + " 다른 CarPlay·Android Auto 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && betaCarplay(f)) return put(t, cp, CARPLAY_VER, (CARPLAY_BETA2.equals(cp)
                 ? "Android Auto 계기판의 고속도로 진입·진출 그림을 순정 번호로 바꾸고, " : "")
-                + "CarPlay 안내의 ‘고가도로’, ‘왼쪽·오른쪽’ 문구도 순정 고가차도·지하차도 그림으로 바꾸는 시험판으로 업데이트합니다."
+                + "CarPlay 안내의 ‘고가도로’, ‘왼쪽·오른쪽’ 문구도 순정 고가차도·지하차도 그림으로 바꾸는 버전으로 업데이트합니다."
                 + (CARPLAY_BETA4.equals(cp) ? " beta4의 계기판 속도 시험 설정은 빠집니다." : "") + " " + RESUME + " 다른 CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null && currentSignerCarplay(f)) return put(t, cp, CARPLAY_VER,
-                "무선 Android Auto가 함께 들어간 시험판으로 바뀝니다. CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
+                "무선 Android Auto가 함께 들어간 버전으로 바뀝니다. CarPlay 기능은 같습니다.", CARPLAY_NAME, CARPLAY, warning);
         if (cp != null) return unsupported(t, cp, warning);
         if (c != null && !OLD_STOCK.equals(c)) return blocked(t, warning, removeGuide(c));
         return put(t, null, CARPLAY_VER, "아이폰은 무선 CarPlay, 안드로이드 폰은 무선 Android Auto로 연결합니다.\n"
@@ -305,15 +310,17 @@ final class Plan {
         if (f.pkgs.containsKey(OLD_STOCK)) s.steps.add(new Step(OLD_STOCK_NAME + " 제거", Kind.TODO, numbered(1,
                 "‘이전 시험판 제거’를 눌러 주세요.\nbeta1의 DL3 Stock AP + AA를 지우고 DL3 Stock AP와 DL3 Wireless CarPlay + AA로 나눠 설치합니다.\n"
                 + "다시 시작은 설치가 모두 끝난 뒤 한 번만 하면 됩니다."), A_UNINSTALL, "이전 시험판 제거", OLD_STOCK));
-        if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) s.steps.add(done(t));
-        else if (legacyStock(f)) s.steps.add(put(t, st, STOCK_VER, "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 시험판으로 업데이트합니다.\n내장 Wi-Fi 동작은 같습니다.",
-                STOCK_NAME, STOCK, STOCK_WARNING));
-        else if (st != null) s.steps.add(unsupported(t, st, STOCK_WARNING));
-        else if (c != null) s.steps.add(blocked(t, STOCK_WARNING, removeGuide(c)));
-        else s.steps.add(put(t, null, STOCK_VER, "차량 내장 Wi-Fi를 켜서 폰이 연결할 AP를 만듭니다.\n무선랜카드(AX900mini)는 필요 없습니다.",
-                STOCK_NAME, STOCK, STOCK_WARNING));
-        s.steps.add(carplayRow(f, STOCK_WARNING));
-        s.steps.add(home(f, STOCK_WARNING));
+        Step ap;
+        if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) ap = done(t);
+        else if (legacyStock(f)) ap = put(t, st, STOCK_VER, "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 버전으로 업데이트합니다.\n내장 Wi-Fi 동작은 같습니다.",
+                STOCK_NAME, STOCK, STOCK_WARNING);
+        else if (st != null) ap = unsupported(t, st, STOCK_WARNING);
+        else if (c != null) ap = blocked(t, STOCK_WARNING, removeGuide(c));
+        else ap = put(t, null, STOCK_VER, "차량 내장 Wi-Fi를 켜서 폰이 연결할 AP를 만듭니다.\n무선랜카드(AX900mini)는 필요 없습니다.",
+                STOCK_NAME, STOCK, STOCK_WARNING);
+        s.steps.add(packageRow(STOCK, ap));
+        s.steps.add(packageRow(CARPLAY, carplayRow(f, STOCK_WARNING)));
+        s.steps.add(packageRow(HOME, home(f, STOCK_WARNING)));
         if (allowed(f)) s.steps.add(done(FIREWALL));
         else s.steps.add(new Step(FIREWALL, Kind.TODO, numbered(1, "‘연결 허용’을 눌러 주세요.\n이제 무선 CarPlay와 Android Auto가 차량 내장 Wi-Fi를 쓸 수 있습니다."), A_NETWORK, "연결 허용"));
         Step check;
@@ -398,7 +405,7 @@ final class Plan {
 
     /** beta3-beta7: beta2's to beta5's CarPlay + AA (1.0.99.2-1.0.99.5), same id and signer, update in place (Claude, 2026-11-30, 12-01). */
     private static boolean betaCarplay(Facts f) {
-        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4, CARPLAY_BETA5, CARPLAY_BETA6).contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
+        return Arrays.asList(CARPLAY_BETA2, CARPLAY_BETA3, CARPLAY_BETA4, CARPLAY_BETA5, CARPLAY_BETA6, "1.0.99.7").contains(f.pkgs.get(CARPLAY)) && CARPLAY_NAME.equals(f.carplayName)
                 && needsHmgapi(f);
     }
 
@@ -410,18 +417,18 @@ final class Plan {
 
     private static boolean legacyHotspot(Facts f) {
         if (HOTSPOT_NAME.equals(f.hotspotName))   // beta6, beta7 (Claude, 2026-12-01)
-            return Arrays.asList(HOTSPOT_STABLE, HOTSPOT_BETA1, HOTSPOT_BETA2).contains(f.pkgs.get(HOTSPOT));
+            return Arrays.asList(HOTSPOT_STABLE, HOTSPOT_BETA1, HOTSPOT_BETA2, HOTSPOT_BETA3, "1.0.99.3.1").contains(f.pkgs.get(HOTSPOT));
         return OLD_HOTSPOT.equals(f.hotspotName)
                 && Arrays.asList("1.5.12", "1.5.14", "1.5.15", "1.5.16").contains(f.pkgs.get(HOTSPOT));
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6", "1.0.99.7").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6", "1.0.99.7", "1.0.99.8", "1.0.99.10", "1.0.99.12", "1.0.5", "1.0.6", "1.0.7", "1.0.8").contains(f.pkgs.get(HOME));
     }
 
     /** beta7 (Claude, 2026-12-01): beta2's Stock AP, same id and signer, updates in place. */
     private static boolean legacyStock(Facts f) {
-        return STOCK_NAME.equals(f.stockName) && STOCK_BETA2.equals(f.pkgs.get(STOCK));
+        return STOCK_NAME.equals(f.stockName) && Arrays.asList(STOCK_BETA2, "1.0.99.3").contains(f.pkgs.get(STOCK));
     }
 
     private static Step unsupported(String title, String installedVersion, String warning) {
@@ -503,7 +510,7 @@ final class Plan {
             Screen s = new Screen();
             // pkg names the package being worked on, so the screen marks its row in the list it keeps (Setup.show)
             s.current = new Step(removing ? "제거하는 중" : "설치하는 중", Kind.BUSY,
-                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.", A_NONE, null, f.queueBusyId);
+                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.\n이 화면을 닫아도 설치·제거 작업은 계속됩니다.", A_NONE, null, f.queueBusyId);
             return s;
         }
         String reason;
@@ -542,7 +549,7 @@ final class Plan {
         if (s.current.kind == Kind.BUSY || s.current.kind == Kind.BLOCKED || CHOOSE.equals(s.current.title)) return s;
         if (ready(f)) {
             String pending = updates(f);
-            boolean installing = A_INSTALL.equals(s.current.action);
+            boolean installing = A_INSTALL.equals(s.current.action) || A_UNINSTALL.equals(s.current.action);
             String label = installing ? "설치 시작" : "설치 상태 확인";
             String preparation = !installing ? "모든 패키지가 이미 설치되어 있습니다."
                     : !stock(f) ? "설치 USB를 빼 주세요.\n" + DONGLE_OFF
@@ -579,9 +586,48 @@ final class Plan {
         return new Step("설치 완료", Kind.DONE, INSTALLED + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", HOOK_DONE, "AX900mini를 아직 꽂지 않았다면 " + DONGLE_IN, CONNECT_CARPLAY) + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP), A_NONE, null);
     }
 
-    /** The row the right side is about; while NEMESIS works, the first row not done. */
+    private static Step packageRow(String id, Step row) {
+        return new Step(row.title, row.kind, row.guide, row.action, row.button, id);
+    }
+
+    static String key(Step row) {
+        return row.pkg == null ? row.title : row.pkg;
+    }
+
+    /** Inspect any row. Only Home is independent of the AP/CarPlay installation order. */
+    static Screen view(Facts f, String mode, String selected) {
+        boolean removing = A_REMOVE.equals(mode);
+        Screen s = mode == null ? first(f) : removing ? removal(f) : screen(f);
+        if (selected == null || pending(f, removing) != null || !ready(f) || f.queueFailed != null) return s;
+        Step row = null;
+        for (Step candidate : s.steps) if (selected.equals(key(candidate))) row = candidate;
+        if (row == null || CHOOSE.equals(row.title)) return s;
+        Step next = (removing ? removal(f) : screen(f)).current;
+        boolean independentHome = !removing && HOME.equals(row.pkg);
+        if (row.kind == Kind.DONE) {
+            String version = row.pkg == null ? null : f.pkgs.get(row.pkg);
+            boolean restart = independentHome && f.rebootFor != null;
+            row = new Step(row.title, Kind.DONE,
+                    (version == null ? "완료된 항목입니다." : "현재 버전 " + shown(version) + "\n설치되어 있습니다.")
+                            + (restart ? "\n변경 사항을 적용하려면 다시 시작해 주세요." : "")
+                            + (independentHome ? "\n다른 패키지도 설치하려면 ‘뒤로’를 눌러 계속해 주세요. 모두 마친 뒤 다시 시작해도 됩니다." : ""),
+                    restart ? A_REBOOT : A_NONE, restart ? "다시 시작" : null, row.pkg);
+        } else if (row.kind != Kind.BLOCKED && !key(row).equals(key(next)) && !independentHome) {
+            row = new Step(row.title, row.kind, "먼저 ‘" + next.title + "’ 단계를 완료해 주세요.\n\n" + row.guide,
+                    A_NONE, null, row.pkg);
+        }
+        if (mode == null && !independentHome && A_START.equals(s.current.action)
+                && (A_INSTALL.equals(row.action) || A_UNINSTALL.equals(row.action)
+                    || A_NETWORK.equals(row.action) || A_UNNETWORK.equals(row.action))) {
+            row = new Step(row.title, row.kind, s.current.guide, A_START, s.current.button, row.pkg);
+        }
+        s.current = row;
+        s.altLabel = s.altAction = null;
+        return s;
+    }
+
+    /** The selected row, including completed packages; busy rows match their package ID. */
     static boolean isAt(Step row, Step current) {
-        if (row.kind == Kind.DONE) return false;
         return row.title.equals(current.title) || (current.kind == Kind.BUSY && row.pkg != null && row.pkg.equals(current.pkg));
     }
 
@@ -679,7 +725,8 @@ final class Plan {
         if (CARPLAY.equals(id)) {
             f.carplayName = name;
             f.carplayDepends = depends;
-            f.carplaySynced = synced != null;
+            f.carplaySynced = synced != null || (CARPLAY_VER.equals(version) && CARPLAY_NAME.equals(name)
+                    && hasDependency(f, HMGAPI + "@>=1.0"));
         }
         return version;
     }

@@ -116,6 +116,14 @@ final class Ui {
         b.setBackground(bg);
     }
 
+    static StateListDrawable rowBackground(Context c, boolean selected) {
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_pressed}, shape(c, 0x335B6E88, 0));
+        bg.addState(new int[]{android.R.attr.state_focused}, shape(c, 0x225B6E88, ACCENT));
+        bg.addState(new int[]{}, shape(c, selected ? 0x225B6E88 : 0, 0));
+        return bg;
+    }
+
     private static GradientDrawable shape(Context c, int fill, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(c, 12));

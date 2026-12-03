@@ -42,12 +42,13 @@ public class Setup extends Activity {
     private static final String HOTSPOT_FEATURE = "/system/etc/permissions/com.hkmc.software.wifihotspot.xml";
 
     private final Handler main = new Handler();
-    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    // A recreated Activity must wait for the previous instance's NEMESIS command.
+    private static final ExecutorService work = Executors.newSingleThreadExecutor();
     private SharedPreferences prefs;
     private LinearLayout list;
     private TextView title, guide, log;
     private ProgressBar spinner;
-    private Button primary, secondary;
+    private Button primary, secondary, back, close;
     private int primaryMax = -1;
     private boolean secondaryFilled;
     private GuideScroll guideScroll;
@@ -55,8 +56,9 @@ public class Setup extends Activity {
     private Plan.Facts facts;
     private Plan.Step current;
     private List<Plan.Step> shownSteps;   // the list last shown, kept while NEMESIS works (the busy screen has none)
-    private boolean running, resumed;
+    private boolean running, reading, resumed;
     private String mode;   // null: the first screen; A_START: installing; A_REMOVE: removing (chosen since the app opened)
+    private String selected;   // package ID (or a non-package step's title), never its position in the list
 
     private final Runnable poll = new Runnable() {
         public void run() {
@@ -114,6 +116,24 @@ public class Setup extends Activity {
         ScrollView listScroll = new ScrollView(this);
         listScroll.addView(list);
         rail.addView(listScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout navigation = new LinearLayout(this);
+        back = Ui.button(this, false);
+        back.setText("뒤로");
+        back.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { onBackPressed(); }
+        });
+        close = Ui.button(this, false);
+        close.setText("닫기");
+        close.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { if (!running) finish(); }
+        });
+        navigation.addView(back, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
+        cp.leftMargin = (int) Ui.dp(this, 12);
+        navigation.addView(close, cp);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.topMargin = (int) Ui.dp(this, 16);
+        rail.addView(navigation, np);
         root.addView(rail, new LinearLayout.LayoutParams(0, -1, 0.4f));
 
         LinearLayout panel = new LinearLayout(this);
@@ -122,7 +142,8 @@ public class Setup extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         title = Ui.text(this, Ui.TITLE, Ui.TEXT, Ui.semibold);
-        head.addView(title);
+        title.setText("설치 상태 확인");
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         spinner = new ProgressBar(this);
         spinner.setIndeterminate(true);
         int s = (int) Ui.dp(this, 28);
@@ -168,8 +189,10 @@ public class Setup extends Activity {
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         primary = Ui.button(this, true);
         secondary = Ui.button(this, false);
-        buttons.addView(primary, new LinearLayout.LayoutParams(-2, (int) Ui.dp(this, 64)));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, (int) Ui.dp(this, 64));
+        primary.setVisibility(View.GONE);
+        secondary.setVisibility(View.GONE);
+        buttons.addView(primary, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
         bp.leftMargin = (int) Ui.dp(this, 16);
         buttons.addView(secondary, bp);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
@@ -209,10 +232,12 @@ public class Setup extends Activity {
         if (choice != secondaryFilled) Ui.style(this, secondary, secondaryFilled = choice);
         if (screen.altLabel != null) setButton(secondary, screen.altLabel, screen.altAction);
         else setButton(secondary, manager ? "NEMESIS 매니저로 돌아가기" : null, Plan.A_MANAGER);
+        back.setEnabled(!running);
+        close.setEnabled(!running);
         if (cur.kind == Plan.Kind.BUSY && resumed) main.postDelayed(poll, 2000);
     }
 
-    private View row(int n, Plan.Step st, boolean here) {
+    private View row(int n, final Plan.Step st, boolean here) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight((int) Ui.dp(this, 52));
@@ -226,6 +251,17 @@ public class Setup extends Activity {
         tp.leftMargin = (int) Ui.dp(this, 16);
         r.addView(t, tp);
         r.setContentDescription(st.title + (st.kind == Plan.Kind.DONE ? ", 완료" : st.kind == Plan.Kind.BLOCKED ? ", 확인 필요" : ""));
+        r.setBackground(Ui.rowBackground(this, here));
+        r.setSelected(here);
+        r.setFocusable(true);
+        r.setEnabled(!running && !reading && facts != null && !facts.queueBusy);
+        r.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (running || reading || facts.queueBusy) return;
+                selected = Plan.key(st);
+                refresh("");
+            }
+        });
         return r;
     }
 
@@ -248,16 +284,21 @@ public class Setup extends Activity {
 
     private void refresh(final String output) {
         main.removeCallbacks(poll);
+        if (running || reading || isFinishing() || isDestroyed()) return;
+        reading = true;
         primary.setEnabled(false);
         secondary.setEnabled(false);
+        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setEnabled(false);
         work.execute(new Runnable() {
             public void run() {
                 final Plan.Facts f = read();
                 final String out = output != null ? output : f.queueFailed != null ? jobOutput(f.queueFailed) : null;
                 main.post(new Runnable() {
                     public void run() {
+                        reading = false;
+                        if (isFinishing() || isDestroyed()) return;
                         facts = f;
-                        show(mode == null ? Plan.first(f) : Plan.A_REMOVE.equals(mode) ? Plan.removal(f) : Plan.screen(f), out);
+                        show(Plan.view(f, mode, selected), out);
                     }
                 });
             }
@@ -370,12 +411,14 @@ public class Setup extends Activity {
     // ---- actions ----
 
     private void act(String action) {
+        if (running || reading) return;
         if (Plan.A_REFRESH.equals(action)) {
             refresh(null);
             return;
         }
         if (Plan.A_START.equals(action)) {
             mode = Plan.A_START;
+            selected = null;
             refresh(null);
             return;
         }
@@ -386,6 +429,7 @@ public class Setup extends Activity {
                     : Plan.A_DONGLE.equals(action) ? Plan.PATH_DONGLE : Plan.PATH_NOCHIP);
             e.commit();
             if (mode == null) mode = Plan.A_START;
+            selected = null;
             refresh(null);
             return;
         }
@@ -397,6 +441,7 @@ public class Setup extends Activity {
                     .setPositiveButton("제거 시작", new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface d, int w) {
                             mode = Plan.A_REMOVE;
+                            selected = null;
                             refresh(null);
                         }
                     })
@@ -438,16 +483,21 @@ public class Setup extends Activity {
     }
 
     private void background(final String action) {
+        if (running || reading) return;
         final Plan.Step step = current;
         final String selectedMode = mode;
+        final String selectedRow = selected;
         final String failedJob = facts.queueFailed;
         running = true;
         spinner.setVisibility(View.VISIBLE);
         primary.setEnabled(false);
         secondary.setEnabled(false);
+        back.setEnabled(false);
+        close.setEnabled(false);
+        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setEnabled(false);
         work.execute(new Runnable() {
             public void run() {
-                final String out = perform(action, step, selectedMode, failedJob);
+                final String out = perform(action, step, selectedMode, selectedRow, failedJob);
                 main.post(new Runnable() {
                     public void run() {
                         running = false;
@@ -459,9 +509,9 @@ public class Setup extends Activity {
     }
 
     /** Runs on the work thread; returns what goes in the log. */
-    private String perform(String action, Plan.Step step, String selectedMode, String failedJob) {
+    private String perform(String action, Plan.Step step, String selectedMode, String selectedRow, String failedJob) {
         Plan.Facts f = read();
-        Plan.Step next = (Plan.A_REMOVE.equals(selectedMode) ? Plan.removal(f) : Plan.screen(f)).current;
+        Plan.Step next = Plan.view(f, selectedMode == null ? Plan.A_START : selectedMode, selectedRow).current;
         if (!action.equals(next.action) || !step.guide.equals(next.guide)
                 || (step.pkg != null && !step.pkg.equals(next.pkg))
                 || (Plan.A_RETRY.equals(action) && !f.queueFailed.equals(failedJob))) {
@@ -531,8 +581,21 @@ public class Setup extends Activity {
     }
 
     @Override
+    public void onBackPressed() {
+        if (running) return;
+        if (selected != null) selected = null;
+        else if (mode != null) mode = null;
+        else {
+            finish();
+            return;
+        }
+        refresh("");
+    }
+
+    @Override
     protected void onDestroy() {
-        work.shutdownNow();
+        main.removeCallbacks(poll);
+        // The process-wide executor also serves a newly created Activity.
         super.onDestroy();
     }
 }
