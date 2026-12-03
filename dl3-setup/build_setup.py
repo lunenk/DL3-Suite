@@ -71,6 +71,8 @@ def pack(entries):
     out = io.BytesIO()
     with ZipFile(out, "w") as z:
         for name, data in entries:
+            if name.endswith(".sh"):
+                data = data.replace(b"\r\n", b"\n")
             info = ZipInfo(name, DATE)
             info.create_system = 3  # Keep Unix ZIP metadata identical to the released components on every builder.
             info.compress_type = ZIP_STORED if name.endswith((".zip", ".apk")) else ZIP_DEFLATED

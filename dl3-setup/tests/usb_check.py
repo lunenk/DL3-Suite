@@ -8,10 +8,22 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+
+def check_shell_bytes(archive, prefix=""):
+    for name in archive.namelist():
+        if name.endswith(".sh"):
+            assert b"\r" not in archive.read(name), f"Non-POSIX shell line endings: {prefix}{name}"
+        elif name.endswith((".zip", ".apk")):
+            with ZipFile(io.BytesIO(archive.read(name))) as nested:
+                check_shell_bytes(nested, prefix + name + "!/")
+
+
 with TemporaryDirectory() as temp:
     root = Path(temp)
     usb = root / "usb"
     with ZipFile(sys.argv[1]) as package:
+        # Check the actual release bytes before read_text() normalizes newlines.
+        check_shell_bytes(package)
         package.extractall(usb)
     assert "type=execute\npath=start-setup.sh" in (usb / "NEMESIS.data").read_text()
     base = root / "data/nemesis"

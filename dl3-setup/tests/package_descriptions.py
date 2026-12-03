@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from build_setup import descriptor_fields
+from build_setup import descriptor_fields, pack
 
 MODEL_LINES = (
     "이 패키지는 K5 DL3와 Apple CarPlay 조합에서만 동작을 확인했습니다.\n"
@@ -17,6 +17,13 @@ MODEL_LINES = (
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
 HOME_APK_SHA = "9b67b4c75d3530e93677a9bc488bfcd13a82276e129988115a3b984fee8275c6"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
+
+
+shell_lf = b"#!/bin/sh\necho ready\n"
+binary = b"signed payload\r\n\x00\xff"
+assert pack([("scripts/pre.sh", shell_lf)]) == pack([("scripts/pre.sh", shell_lf.replace(b"\n", b"\r\n"))])
+with ZipFile(io.BytesIO(pack([("mod/package.zip", binary), ("app/Setup.apk", binary)]))) as packed:
+    assert packed.read("mod/package.zip") == packed.read("app/Setup.apk") == binary
 
 
 def check_description(package, features, precautions=(), model_lines=MODEL_LINES):

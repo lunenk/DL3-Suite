@@ -118,6 +118,10 @@ jobs:
             --output "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
           python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
           python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
+          # The release workflow uploads the committed USB, not this CI rebuild.
+          (cd releases/dl3-suite-1.1.0 && sha256sum -c SHA256SUMS)
+          python3 dl3-setup/tests/package_descriptions.py releases/dl3-suite-1.1.0/DL3-Suite-1.1.0-USB.zip
+          python3 dl3-setup/tests/usb_check.py releases/dl3-suite-1.1.0/DL3-Suite-1.1.0-USB.zip
           cd "$RUNNER_TEMP/usb"
           sha256sum DL3-Setup-1.1.0-USB.zip > SHA256SUMS
           cp "$GITHUB_WORKSPACE/dl3-setup/android/out/DL3Setup.apk" .
