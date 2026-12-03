@@ -86,7 +86,7 @@ jobs:
             "$BUILD_TOOLS/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
             grep -F "android:label(" "$RUNNER_TEMP/manifest.txt" | grep -Fq "(Raw: \"$label\")"
           }
-          verify_apk "$setup" kr.dl3.setup 21 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.1.0
+          verify_apk "$setup" kr.dl3.setup 22 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.1.1
           unzip -p releases/drive-home-1.1.0/DL3-DriveHome-1.1.0-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
           verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 29 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.1.0
       - name: Save the verified signed installer APK
@@ -115,15 +115,15 @@ jobs:
           set -eu
           mkdir -p "$RUNNER_TEMP/usb"
           python3 dl3-setup/build_setup.py --setup-apk dl3-setup/android/out/DL3Setup.apk \
-            --output "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
-          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
-          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
+            --output "$RUNNER_TEMP/usb/DL3-Setup-1.1.1-USB.zip"
+          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.1-USB.zip"
+          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.1-USB.zip"
           # The release workflow uploads the committed USB, not this CI rebuild.
-          (cd releases/dl3-suite-1.1.0 && sha256sum -c SHA256SUMS)
-          python3 dl3-setup/tests/package_descriptions.py releases/dl3-suite-1.1.0/DL3-Suite-1.1.0-USB.zip
-          python3 dl3-setup/tests/usb_check.py releases/dl3-suite-1.1.0/DL3-Suite-1.1.0-USB.zip
+          (cd releases/dl3-suite-1.1.1 && sha256sum -c SHA256SUMS)
+          python3 dl3-setup/tests/package_descriptions.py releases/dl3-suite-1.1.1/DL3-Suite-1.1.1-USB.zip
+          python3 dl3-setup/tests/usb_check.py releases/dl3-suite-1.1.1/DL3-Suite-1.1.1-USB.zip
           cd "$RUNNER_TEMP/usb"
-          sha256sum DL3-Setup-1.1.0-USB.zip > SHA256SUMS
+          sha256sum DL3-Setup-1.1.1-USB.zip > SHA256SUMS
           cp "$GITHUB_WORKSPACE/dl3-setup/android/out/DL3Setup.apk" .
       # Only on a push whose head commit message has [commit-apk]. A push made with the job token starts no new run.
       - name: Commit the APK and the USB to this branch
@@ -132,12 +132,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mkdir -p releases/dl3-suite-1.1.0
-          cp "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.1.0/
+          mkdir -p releases/dl3-suite-1.1.1
+          cp "$RUNNER_TEMP/usb/DL3-Setup-1.1.1-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.1.1/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.1.0
-          git commit -m "DL3 setup 1.1.0: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
+          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.1.1
+          git commit -m "DL3 setup 1.1.1: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
           git pull --rebase -X theirs "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4
@@ -169,7 +169,7 @@ jobs:
           arch: x86
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system -skin 1280x456
           disable-animations: true
-          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-1.1.0-USB.zip
+          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-1.1.1-USB.zip
       # Only on a push whose head commit message has [commit-screens]: the screenshots go in dl3-setup/screens.
       - name: Commit the screenshots to this branch
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-screens]')

@@ -1,3 +1,3 @@
 #!/system/bin/sh
-# The owner opens setup after the NEMESIS installation has completed.
+# The USB entry point opens setup after the queue and installed version are verified.
 chmod 644 payload/*.zip
