@@ -802,7 +802,9 @@ boot() {
                     [ "$attempts" -ge 6 ] || attempts=$((attempts+1))
                     status "$failure"
                 fi
-                if [ "$READY" = 1 ] && [ "$AP_SRC" = cached ]; then
+                if [ "$READY" = 1 ] && [ "$attempts" -gt 0 ]; then
+                    wait_ap 5
+                elif [ "$READY" = 1 ] && [ "$AP_SRC" = cached ]; then
                     case "$VERIFY_TRIES" in
                         0|1) wait_ap 10 ;;
                         2) wait_ap 20 ;;

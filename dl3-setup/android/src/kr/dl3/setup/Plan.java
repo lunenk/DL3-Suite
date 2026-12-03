@@ -164,20 +164,22 @@ final class Plan {
 
         t = HOTSPOT_NAME + " " + shown(HOTSPOT_VER);
         c = installed(f, HOTSPOT_CONFLICTS);
-        if (HOTSPOT_VER.equals(hs) && HOTSPOT_NAME.equals(f.hotspotName)) s.steps.add(done(t));
-        else if (hs != null && !legacyHotspot(f)) s.steps.add(unsupported(t, hs, WARNING));
-        else if (c != null) s.steps.add(blocked(t, WARNING, removeGuide(c)));
-        else s.steps.add(put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다."
+        Step ap;
+        if (HOTSPOT_VER.equals(hs) && HOTSPOT_NAME.equals(f.hotspotName)) ap = done(t);
+        else if (hs != null && !legacyHotspot(f)) ap = unsupported(t, hs, WARNING);
+        else if (c != null) ap = blocked(t, WARNING, removeGuide(c));
+        else ap = put(t, hs, HOTSPOT_VER, "이 기능은 아이폰이 연결할 차량용 Wi-Fi를 만듭니다."
                 + (HOTSPOT_STABLE.equals(hs) ? "\n이전에 2분 이상 연결에 성공한 무선랜카드는 다음 부팅부터 더 빨리 연결하는 버전으로 업데이트합니다."
                 : HOTSPOT_BETA1.equals(hs) ? "\nbeta.1에서 CarPlay보다 앞서던 hostapd·dnsmasq 우선순위를 보통으로 되돌린 버전으로 업데이트합니다."
                 : HOTSPOT_BETA2.equals(hs) ? "\nNEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건을 적용한 버전으로 업데이트합니다."
                 : (HOTSPOT_BETA3.equals(hs) || "1.0.99.3.1".equals(hs)) ? "\n무선랜카드 서비스의 반복 조회를 줄이고 DHCP 복구 중 AP를 유지하는 버전으로 업데이트합니다." : ""),
-                HOTSPOT_NAME, HOTSPOT, WARNING));
+                HOTSPOT_NAME, HOTSPOT, WARNING);
+        s.steps.add(packageRow(HOTSPOT, ap));
 
-        Step carplay = carplayRow(f, WARNING);
+        Step carplay = packageRow(CARPLAY, carplayRow(f, WARNING));
         s.steps.add(carplay);
 
-        s.steps.add(home(f, WARNING));
+        s.steps.add(packageRow(HOME, home(f, WARNING)));
 
         t = FIREWALL;
         if (allowed(f)) s.steps.add(done(t));
@@ -308,15 +310,17 @@ final class Plan {
         if (f.pkgs.containsKey(OLD_STOCK)) s.steps.add(new Step(OLD_STOCK_NAME + " 제거", Kind.TODO, numbered(1,
                 "‘이전 시험판 제거’를 눌러 주세요.\nbeta1의 DL3 Stock AP + AA를 지우고 DL3 Stock AP와 DL3 Wireless CarPlay + AA로 나눠 설치합니다.\n"
                 + "다시 시작은 설치가 모두 끝난 뒤 한 번만 하면 됩니다."), A_UNINSTALL, "이전 시험판 제거", OLD_STOCK));
-        if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) s.steps.add(done(t));
-        else if (legacyStock(f)) s.steps.add(put(t, st, STOCK_VER, "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 버전으로 업데이트합니다.\n내장 Wi-Fi 동작은 같습니다.",
-                STOCK_NAME, STOCK, STOCK_WARNING));
-        else if (st != null) s.steps.add(unsupported(t, st, STOCK_WARNING));
-        else if (c != null) s.steps.add(blocked(t, STOCK_WARNING, removeGuide(c)));
-        else s.steps.add(put(t, null, STOCK_VER, "차량 내장 Wi-Fi를 켜서 폰이 연결할 AP를 만듭니다.\n무선랜카드(AX900mini)는 필요 없습니다.",
-                STOCK_NAME, STOCK, STOCK_WARNING));
-        s.steps.add(carplayRow(f, STOCK_WARNING));
-        s.steps.add(home(f, STOCK_WARNING));
+        Step ap;
+        if (STOCK_VER.equals(st) && STOCK_NAME.equals(f.stockName)) ap = done(t);
+        else if (legacyStock(f)) ap = put(t, st, STOCK_VER, "NEMESIS 1.17.1 이상에서만 설치되도록 패키지 조건만 바뀐 버전으로 업데이트합니다.\n내장 Wi-Fi 동작은 같습니다.",
+                STOCK_NAME, STOCK, STOCK_WARNING);
+        else if (st != null) ap = unsupported(t, st, STOCK_WARNING);
+        else if (c != null) ap = blocked(t, STOCK_WARNING, removeGuide(c));
+        else ap = put(t, null, STOCK_VER, "차량 내장 Wi-Fi를 켜서 폰이 연결할 AP를 만듭니다.\n무선랜카드(AX900mini)는 필요 없습니다.",
+                STOCK_NAME, STOCK, STOCK_WARNING);
+        s.steps.add(packageRow(STOCK, ap));
+        s.steps.add(packageRow(CARPLAY, carplayRow(f, STOCK_WARNING)));
+        s.steps.add(packageRow(HOME, home(f, STOCK_WARNING)));
         if (allowed(f)) s.steps.add(done(FIREWALL));
         else s.steps.add(new Step(FIREWALL, Kind.TODO, numbered(1, "‘연결 허용’을 눌러 주세요.\n이제 무선 CarPlay와 Android Auto가 차량 내장 Wi-Fi를 쓸 수 있습니다."), A_NETWORK, "연결 허용"));
         Step check;
@@ -506,7 +510,7 @@ final class Plan {
             Screen s = new Screen();
             // pkg names the package being worked on, so the screen marks its row in the list it keeps (Setup.show)
             s.current = new Step(removing ? "제거하는 중" : "설치하는 중", Kind.BUSY,
-                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.", A_NONE, null, f.queueBusyId);
+                    "NEMESIS 작업이 끝나면 설치 상태를 확인합니다.\n이 화면을 닫아도 설치·제거 작업은 계속됩니다.", A_NONE, null, f.queueBusyId);
             return s;
         }
         String reason;
@@ -582,9 +586,42 @@ final class Plan {
         return new Step("설치 완료", Kind.DONE, INSTALLED + numbered(1, "홈 화면 선택 창이 뜨면 ‘드라이브 홈’을 고르고 ‘항상’을 눌러 주세요.", HOOK_DONE, "AX900mini를 아직 꽂지 않았다면 " + DONGLE_IN, CONNECT_CARPLAY) + "\n\n드라이브 홈 사용법\n" + numbered(1, ANTENNA_TIP, CLOCK_TIP), A_NONE, null);
     }
 
-    /** The row the right side is about; while NEMESIS works, the first row not done. */
+    private static Step packageRow(String id, Step row) {
+        return new Step(row.title, row.kind, row.guide, row.action, row.button, id);
+    }
+
+    static String key(Step row) {
+        return row.pkg == null ? row.title : row.pkg;
+    }
+
+    /** Inspect any row. Only Home is independent of the AP/CarPlay installation order. */
+    static Screen view(Facts f, String mode, String selected) {
+        boolean removing = A_REMOVE.equals(mode);
+        Screen s = mode == null ? first(f) : removing ? removal(f) : screen(f);
+        if (selected == null || pending(f, removing) != null || !ready(f) || f.queueFailed != null) return s;
+        Step row = null;
+        for (Step candidate : s.steps) if (selected.equals(key(candidate))) row = candidate;
+        if (row == null || CHOOSE.equals(row.title)) return s;
+        Step next = (removing ? removal(f) : screen(f)).current;
+        boolean independentHome = !removing && HOME.equals(row.pkg);
+        if (row.kind == Kind.DONE) {
+            String version = row.pkg == null ? null : f.pkgs.get(row.pkg);
+            boolean restart = independentHome && f.rebootFor != null;
+            row = new Step(row.title, Kind.DONE,
+                    (version == null ? "완료된 항목입니다." : "현재 버전 " + shown(version) + "\n설치되어 있습니다.")
+                            + (restart ? "\n변경 사항을 적용하려면 다시 시작해 주세요." : ""),
+                    restart ? A_REBOOT : A_NONE, restart ? "다시 시작" : null, row.pkg);
+        } else if (row.kind != Kind.BLOCKED && !key(row).equals(key(next)) && !independentHome) {
+            row = new Step(row.title, row.kind, "먼저 ‘" + next.title + "’ 단계를 완료해 주세요.\n\n" + row.guide,
+                    A_NONE, null, row.pkg);
+        }
+        s.current = row;
+        s.altLabel = s.altAction = null;
+        return s;
+    }
+
+    /** The selected row, including completed packages; busy rows match their package ID. */
     static boolean isAt(Step row, Step current) {
-        if (row.kind == Kind.DONE) return false;
         return row.title.equals(current.title) || (current.kind == Kind.BUSY && row.pkg != null && row.pkg.equals(current.pkg));
     }
 

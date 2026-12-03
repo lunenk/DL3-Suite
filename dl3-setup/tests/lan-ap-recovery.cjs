@@ -5,6 +5,9 @@ const {spawnSync} = require('node:child_process');
 const source = fs.readFileSync(path.join(__dirname, '../lan-ap/svc/hotspot.sh'), 'utf8');
 const maintain = source.slice(source.indexOf('maintain_ap() {'), source.indexOf('# DL3 hotspot 1.5.16'));
 const record = source.slice(source.indexOf('record_active() {'), source.indexOf('start_ap() {'));
+const waiting = source.slice(source.indexOf('                if [ "$READY" = 1 ] && [ "$attempts" -gt 0 ]; then'),
+    source.indexOf('\n            else\n                [ -z "$HA$DH" ]'));
+assert.ok(waiting.includes('wait_ap 5') && waiting.includes('wait_ap 60'));
 const dir = fs.mkdtempSync(path.join(__dirname, 'ap-state-')).replaceAll('\\', '/');
 const script = `${record}\n${maintain}
 STATE='${dir}'; BB=busybox; boot_id=test-boot; WIF=dl3ap0
@@ -36,7 +39,21 @@ maintain_ap && exit 12
 [ "$stops:$starts:$dhcp:$profile:$ACTIVE_DH" = 0:0:1:0:200 ] || exit 13
 STATE=$real_state; dns_status=0; maintain_ap || exit 14
 [ "$ACTIVE_DH:$dhcp" = 201:1 ] || exit 15
-echo 'AP recovery: 6 scenarios passed (radio preserved, PID refreshed, write retry)'
+wait_ap() { waited=$1; }
+wait_next_check() {
+${waiting}
+}
+READY=1; attempts=1; AP_SRC=saved; wait_next_check
+[ "$waited" = 5 ] || exit 16
+attempts=6; AP_SRC=cached; VERIFY_TRIES=99; wait_next_check
+[ "$waited" = 5 ] || exit 17
+attempts=0; AP_SRC=saved; wait_next_check
+[ "$waited" = 60 ] || exit 18
+AP_SRC=cached; VERIFY_TRIES=0; wait_next_check
+[ "$waited" = 10 ] || exit 19
+READY=0; attempts=6; wait_next_check
+[ "$waited" = 60 ] || exit 20
+echo 'AP recovery: 6 recovery scenarios and 5 retry timing cases passed'
 `;
 try {
   const result = spawnSync(process.platform === 'win32' ? 'C:/Program Files/Git/bin/sh.exe' : 'sh', ['-s'], {input: script, encoding: 'utf8'});

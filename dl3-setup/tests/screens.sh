@@ -35,7 +35,7 @@ state() {
     else echo '{"overrides":{}}' > "$tmp/hmgapi.json"; fi
     printf 'dl3.setup|DL3 통합 설치|0|application\nusb-handler|USB Handler|1|service\nnemesis.update-monitor|Update Monitor|1|service\n' > "$tmp/packages.db"
     cut -d '|' -f1-4 "$tmp/pkgs" >> "$tmp/packages.db"
-    adb shell "rm -r $F/nemesis $F/info 2>/dev/null; mkdir -p $F/info $F/nemesis/apps $F/hmgapi/settings; touch $F/calls; chmod 666 $F/calls"
+    adb shell "rm -r $F/nemesis $F/info 2>/dev/null; mkdir -p $F/info $F/nemesis/apps $F/hmgapi/settings; : > $F/calls; : > $F/submissions; chmod 666 $F/calls $F/submissions"
     while IFS='|' read -r id rest; do adb shell "mkdir -p $F/nemesis/apps/$id" </dev/null; done < "$tmp/packages.db"
     adb shell "mkdir -p $F/nemesis/apps/dl3.setup/scripts"
     adb push "$here/../package/scripts/registry.sh" "$F/nemesis/apps/dl3.setup/scripts/registry.sh" >/dev/null
@@ -75,7 +75,8 @@ button_coordinates() {
     adb pull /data/local/tmp/setup-ui.xml "$tmp/ui.xml" >/dev/null
     python3 - "$tmp/ui.xml" "$1" <<'PYTHON'
 import re, sys, xml.etree.ElementTree as ET
-button = next(n for n in ET.parse(sys.argv[1]).iter("node") if n.get("text") == sys.argv[2] and n.get("clickable") == "true")
+button = next(n for n in ET.parse(sys.argv[1]).iter("node")
+              if sys.argv[2] in (n.get("text"), n.get("content-desc")) and n.get("clickable") == "true")
 x0, y0, x1, y1 = map(int, re.findall(r"[0-9]+", button.get("bounds")))
 print((x0+x1)//2, (y0+y1)//2)
 PYTHON
@@ -104,9 +105,25 @@ for phrase in ("AX900mini가 꽂혀 있으면 뽑아 주세요.", "모든 패키
 if sys.argv[2] == "legacy":
     buttons = [node.get("text") for node in nodes if node.get("class") == "android.widget.Button"
                and node.get("package") == "kr.dl3.setup" and node.get("clickable") == "true"]
-    assert buttons == ["NEMESIS 매니저 열기"], buttons
+    assert buttons == ["뒤로", "닫기", "NEMESIS 매니저 열기"], buttons
     assert any("DL3 NEMESIS Wireless CarPlay + TBT" in body for body in texts)
 PYTHON
+}
+verify_navigation() {
+    adb pull /data/local/tmp/setup-ui.xml "$tmp/navigation.xml" >/dev/null
+    python3 - "$tmp/navigation.xml" "${1:-true}" <<'PYTHON'
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter('node'))
+for label in ('뒤로', '닫기'):
+    button = next(n for n in nodes if n.get('text') == label and n.get('clickable') == 'true')
+    assert button.get('enabled') == sys.argv[2], label
+    x0, y0, x1, y1 = map(int, re.findall(r'[0-9]+', button.get('bounds')))
+    assert x1 - x0 >= 48 and y1 - y0 >= 48, (label, button.get('bounds'))
+PYTHON
+}
+capture() {
+    adb shell screencap -p /data/local/tmp/shot.png
+    adb pull /data/local/tmp/shot.png "$out/$1.png" >/dev/null
 }
 verify_connection_guide() {
     adb pull /data/local/tmp/setup-ui.xml "$tmp/connection.xml" >/dev/null
@@ -148,9 +165,39 @@ for size in 1280x456 800x480; do
     state 1.17.1 "$hmg$ap_old$cp_old" '' no
     shot "$size-3-blocked" "" "NEMESIS 매니저 열기"
     verify_intro legacy
+    verify_navigation
+    # An unsupported CarPlay row must not trap an otherwise valid Home update.
+    cp_unknown='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|9.9|hmgapi@>=1.0.99.10\n'
+    home_old='kr.drive.home|드라이브 홈|0|application|1.0.8|usb-handler@>=1.17.1\n'
+    state 1.17.1 "$hmg$ap$cp_unknown$home_old" '' yes
+    show_screen started "설치된 버전 9.9"
+    verify_navigation
+    capture "$size-select-1-blocked-carplay"
+    coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+    adb shell input tap $coordinates
+    wait_for_text "드라이브 홈 업데이트"
+    capture "$size-select-2-home-update"
+    verify_navigation
+    # Back returns to the automatic step without submitting anything.
+    coordinates=$(button_coordinates "뒤로")
+    adb shell input tap $coordinates
+    wait_for_text "설치된 버전 9.9"
+    # Completed rows can also be inspected without offering a reinstall.
+    coordinates=$(button_coordinates "DL3 Wireless LAN AP 1.1.0, 완료")
+    adb shell input tap $coordinates
+    wait_for_text "현재 버전 1.1.0"
+    capture "$size-select-3-installed-ap"
+    coordinates=$(button_coordinates "닫기")
+    adb shell input tap $coordinates
+    sleep 1
+    adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1
+    if adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'package="kr.dl3.setup"'; then exit 1; fi
+    adb pull "$F/calls" "$tmp/calls" >/dev/null
+    if grep -E '^queue (add|uninstall|delete)' "$tmp/calls"; then exit 1; fi
     state 1.17.1 "$hmg" '4 running install dl3.carplay.hotspot rc=0 unclean=0\n5 queued install hmgapi.k5-dl3-usb-carplay rc=0 unclean=0\n' no
     adb shell "> $F/calls"
     shot "$size-4-busy" started "설치하는 중"
+    verify_navigation
     sleep 3
     adb pull "$F/calls" "$tmp/calls" >/dev/null
     test "$(grep -c '^queue list$' "$tmp/calls")" -ge 2
@@ -160,6 +207,54 @@ for size in 1280x456 800x480; do
     verify_connection_guide
     shot "$size-6-remove" removing "CarPlay 제거"
 done
+# The photo's beta.6 registration is normalized; Home can be chosen before updating it.
+cp_synced='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.0.98.6|hmgapi@>=1.0\n'
+state 1.17.1 "$hmg$ap$cp_synced$home_old" '' yes
+show_screen started "DL3 Wireless CarPlay + AA 업데이트"
+capture "select-4-photo-beta6-normalized"
+coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+adb shell input tap $coordinates
+wait_for_text "드라이브 홈 업데이트"
+coordinates=$(button_coordinates "드라이브 홈 업데이트")
+# A registry change after selecting Home must block the stale action too.
+adb shell "mkdir $F/nemesis/apps/unregistered.test"
+adb shell input tap $coordinates
+wait_for_text "다시 조회"
+adb pull "$F/calls" "$tmp/calls" >/dev/null
+if grep -E '^queue (add|uninstall|delete)' "$tmp/calls"; then exit 1; fi
+# A valid independent Home update submits only that package, even with unknown CarPlay.
+state 1.17.1 "$hmg$ap$cp_unknown$home_old" '' yes
+show_screen started "설치된 버전 9.9"
+coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+adb shell input tap $coordinates
+wait_for_text "드라이브 홈 업데이트"
+coordinates=$(button_coordinates "드라이브 홈 업데이트")
+adb shell "touch $F/hold-add"
+adb shell input tap $coordinates
+for i in $(seq 1 15); do
+    if adb shell cat "$F/submissions" | grep -F '/payload/kr.drive.home.zip' >/dev/null; then break; fi
+    sleep 1
+done
+adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1
+verify_navigation false
+adb shell input keyevent 4
+adb shell uiautomator dump /data/local/tmp/setup-ui.xml >/dev/null 2>&1
+verify_navigation false
+capture "select-5-submitting"
+adb shell "rm $F/hold-add"
+wait_for_text "queued 1 kr.drive.home.zip"
+adb pull "$F/calls" "$tmp/calls" >/dev/null
+test "$(grep -c '^queue add$' "$tmp/calls")" = 1
+if grep -E '^queue (uninstall|delete)' "$tmp/calls"; then exit 1; fi
+adb pull "$F/submissions" "$tmp/submissions" >/dev/null
+test "$(tr -d '\r' < "$tmp/submissions")" = /data/nemesis/apps/dl3.setup/payload/kr.drive.home.zip
+state 1.17.1 "$hmg$ap$cp_unknown$home" '' yes
+show_screen started "설치된 버전 9.9"
+coordinates=$(button_coordinates "드라이브 홈 1.1.0, 완료")
+adb shell input tap $coordinates
+wait_for_text "다시 시작"
+capture "select-6-home-only-restart"
+adb shell pm clear kr.dl3.setup >/dev/null
 # The install button was drawn while the registry was valid. A directory appearing
 # before the press must block queue submission and refresh the displayed step.
 state 1.17.1 "$hmg" '' no

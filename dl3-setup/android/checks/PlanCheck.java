@@ -488,7 +488,8 @@ public final class PlanCheck {
         for (Plan.Screen migration : new Plan.Screen[]{Plan.first(f), Plan.screen(f), Plan.removal(f)}) {
             eq("old CarPlay blocks AP updates", Plan.Kind.BLOCKED, migration.current.kind);
             eq("only manual Manager action", Plan.A_MANAGER, migration.current.action);
-            eq("no automatic uninstall", null, migration.current.pkg);
+            eq("old package can be inspected", Plan.CARPLAY, migration.current.pkg);
+            eq("no automatic uninstall", false, Plan.A_UNINSTALL.equals(migration.current.action));
             eq("no alternative removal", null, migration.altAction);
             eq("identify old package by its name", true, migration.current.guide.contains(Plan.OLD_CARPLAY + "’만"));
             notice("beta migration", migration.current);
@@ -700,8 +701,74 @@ public final class PlanCheck {
         }
 
         stockAp();
+        packageSelection();
 
         System.out.println("PlanCheck: " + ok + " ok, " + bad + " failed");
         if (bad > 0) System.exit(1);
+    }
+
+    private static void packageSelection() {
+        Plan.Facts f = unit("1.17.1", Plan.HMGAPI, "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER,
+                Plan.CARPLAY, "9.9", Plan.HOME, "1.0.8");
+        eq("unknown CP remains blocked", Plan.Kind.BLOCKED, cur(f).kind);
+        for (String mode : new String[]{null, Plan.A_START}) {
+            Plan.Screen selected = Plan.view(f, mode, Plan.HOME);
+            eq("Home can update past unknown CP", Plan.A_INSTALL, selected.current.action);
+            eq("only Home is the target", Plan.HOME, selected.current.pkg);
+            eq("Home status includes installed version", true, selected.current.guide.contains("현재 버전 1.0.8"));
+            eq("only selected Home is marked", 1, count(selected));
+            eq("selection has no automatic second action", null, selected.altAction);
+        }
+        eq("selected unknown CP cannot update", Plan.A_NONE, Plan.view(f, Plan.A_START, Plan.CARPLAY).current.action);
+        eq("Back restores automatic blocked step", Plan.CARPLAY, Plan.view(f, Plan.A_START, null).current.pkg);
+        f.pkgs.put(Plan.HOTSPOT, "9.9");
+        eq("Home independent of unsupported AP too", Plan.A_INSTALL, Plan.view(f, null, Plan.HOME).current.action);
+        f.pkgs.put(Plan.HOME, "9.9");
+        eq("unsupported Home cannot be overwritten", Plan.A_NONE, Plan.view(f, null, Plan.HOME).current.action);
+        f.pkgs.put(Plan.HOME, Plan.HOME_VER);
+        Plan.Screen done = Plan.view(f, null, Plan.HOME);
+        eq("installed Home selectable", Plan.Kind.DONE, done.current.kind);
+        eq("installed Home status has version", true, done.current.guide.contains("현재 버전 1.1.0"));
+        eq("installed Home not reinstalled", Plan.A_NONE, done.current.action);
+        eq("installed Home selection visible", 1, count(done));
+        f.rebootFor = Plan.A_INSTALL;
+        eq("Home-only update can finish with restart", Plan.A_REBOOT, Plan.view(f, null, Plan.HOME).current.action);
+        f.queueUnknown = true;
+        eq("unknown queue blocks selected restart", Plan.A_REFRESH, Plan.view(f, null, Plan.HOME).current.action);
+        f.queueUnknown = false;
+        f.queueBusy = true;
+        eq("busy queue blocks any selection", Plan.Kind.BUSY, Plan.view(f, null, Plan.HOME).current.kind);
+        f.queueBusy = false;
+        f.queueFailed = "12 " + Plan.CARPLAY;
+        eq("failed queue does not bypass recovery", Plan.A_RETRY, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
+        f.queueFailed = null;
+        f.pkgs.put(Plan.HOME, "1.0.8");
+        f.nemesis = "1.16.9";
+        eq("Home still requires NEMESIS minimum", Plan.Kind.BLOCKED, Plan.view(f, null, Plan.HOME).current.kind);
+        f.nemesis = "1.17.1";
+        f.pkgs.put(Plan.HMGAPI, "1.0.99.8");
+        eq("Suite prerequisite preserved", Plan.Kind.BLOCKED, Plan.view(f, null, Plan.HOME).current.kind);
+        f.pkgs = null;
+        eq("unreadable registry blocks selection", Plan.A_REFRESH, Plan.view(f, null, Plan.HOME).current.action);
+
+        f = unit("1.17.1", Plan.HMGAPI, "1.1.0");
+        eq("CarPlay cannot skip AP install", Plan.A_NONE, Plan.view(f, Plan.A_START, Plan.CARPLAY).current.action);
+        eq("network cannot skip packages", Plan.A_NONE, Plan.view(f, Plan.A_START, Plan.FIREWALL).current.action);
+        eq("Home is independent on fresh install", Plan.A_INSTALL, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
+        f.wifiPath = Plan.PATH_STOCK;
+        f.wifi = Plan.WIFI_SEEN;
+        eq("Home independent on stock AP path", Plan.A_INSTALL, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
+        eq("stock AP chosen by stable package key", Plan.STOCK, Plan.view(f, Plan.A_START, Plan.STOCK).current.pkg);
+        f.wifiPath = null;
+        eq("selecting choice preserves Wi-Fi options", Plan.A_DONGLE, Plan.view(f, null, Plan.CHOOSE).altAction);
+
+        f = unit("1.17.1", Plan.HMGAPI, "1.1.0", Plan.HOTSPOT, Plan.HOTSPOT_VER,
+                Plan.CARPLAY, Plan.CARPLAY_VER, Plan.HOME, Plan.HOME_VER);
+        f.allowNetwork = true;
+        eq("AP cannot be removed before CarPlay", Plan.A_NONE, Plan.view(f, Plan.A_REMOVE, Plan.HOTSPOT).current.action);
+        eq("Home removal keeps order", Plan.A_NONE, Plan.view(f, Plan.A_REMOVE, Plan.HOME).current.action);
+        eq("current removal allowed", Plan.A_UNINSTALL, Plan.view(f, Plan.A_REMOVE, Plan.CARPLAY).current.action);
+        f.queueFailed = "12 " + Plan.HOME;
+        eq("failed queue recovery takes priority", Plan.A_RETRY, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
     }
 }
