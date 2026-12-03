@@ -225,13 +225,10 @@ public class Setup extends Activity {
             logBox.setVisibility(output.trim().length() > 0 ? View.VISIBLE : View.GONE);
         }
         setButton(primary, cur.button, cur.action);
-        boolean manager = cur.kind != Plan.Kind.BUSY && !Plan.A_REFRESH.equals(cur.action) && !Plan.A_MANAGER.equals(cur.action)
-                && !Plan.A_START.equals(cur.action) && cur.kind != Plan.Kind.DONE;
         // the first branch: two answers of equal weight, so both buttons look the same
         boolean choice = Plan.CHOOSE.equals(cur.title) && screen.altLabel != null;
         if (choice != secondaryFilled) Ui.style(this, secondary, secondaryFilled = choice);
-        if (screen.altLabel != null) setButton(secondary, screen.altLabel, screen.altAction);
-        else setButton(secondary, manager ? "NEMESIS 매니저로 돌아가기" : null, Plan.A_MANAGER);
+        setButton(secondary, screen.altLabel, screen.altAction);
         back.setEnabled(!running);
         close.setEnabled(!running);
         if (cur.kind == Plan.Kind.BUSY && resumed) main.postDelayed(poll, 2000);

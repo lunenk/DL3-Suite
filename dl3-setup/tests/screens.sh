@@ -18,13 +18,18 @@ settle() {   # the emulator reports boot_completed before the framework is done 
 settle
 adb root >/dev/null || true; sleep 3; settle
 adb remount
-if [ -n "${3:-}" ]; then python3 "$here/usb_check.py" "$3" --android; fi
 trap 'adb logcat -d > "$out/logcat.txt" 2>/dev/null || true' EXIT
 adb push "$here/fake-nemesis.sh" /system/xbin/nemesis >/dev/null
 adb shell chmod 755 /system/xbin/nemesis
 adb install -r "$apk"
+if [ -n "${3:-}" ]; then python3 "$here/usb_check.py" "$3" --android; fi
 F=/data/local/tmp/fake
 tmp=$(mktemp -d)
+# Use the released Manager's real result dialog; do not install the NEMESIS engine.
+curl -fLsS --retry 2 -o "$tmp/nemesis.zip" https://github.com/xwtk/hmg_nemesis/releases/download/v1.17.2/nemesis-update-1.17.2.zip
+printf '%s  %s\n' 65e9f7333018d243142601e507ce5a6a53b8009fd3813de2127e97ccb3a8fa36 "$tmp/nemesis.zip" | sha256sum -c -
+unzip -p "$tmp/nemesis.zip" core/NEMESIS.apk > "$tmp/NEMESIS.apk"
+adb install -r "$tmp/NEMESIS.apk"
 state() {
     # The first four fixture fields are the registry row. pkg-info supplies the version and dependencies.
     adb shell am force-stop kr.dl3.setup
@@ -58,6 +63,7 @@ wait_for_text() {
         sleep 1
     done
     adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null
+    if adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'NEMESIS 매니저로 돌아가기'; then exit 1; fi
 }
 # The first branch of a new install (built-in Wi-Fi or AX900mini) as if pressed; empty shows the choice.
 WIFI_PATH=dongle
@@ -150,6 +156,20 @@ ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.1.0|usb-hand
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
 cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.1.0|usb-handler@>=1.17.1,hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa\n'
 home='kr.drive.home|드라이브 홈|0|application|1.1.0|usb-handler@>=1.17.1\n'
+# NEMESIS opens its result dialog after the USB script has launched Setup.
+# Closing that independent task must reveal Setup without a manual app launch.
+state 1.17.1 "$hmg" '' no
+WIFI_PATH=
+show_screen "" "AX900mini 있음"
+adb shell am start -W -n com.nemesis.manager/.DialogActivity --es nemesis_mode result_ok --es session_dir /data/local/tmp/dl3-ui-reply >/dev/null
+wait_for_text "Operation completed successfully."
+capture "usb-1-complete-dialog"
+coordinates=$(button_coordinates "OK")
+adb shell input tap $coordinates
+wait_for_text "AX900mini 있음"
+verify_navigation
+capture "usb-2-auto-open-setup"
+WIFI_PATH=dongle
 for size in 1280x456 800x480; do
     adb shell wm size $size
     adb shell wm density 160

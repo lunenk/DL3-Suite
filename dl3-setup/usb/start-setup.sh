@@ -4,7 +4,7 @@
 db=${DL3_TEST_ROOT:-}/data/nemesis
 package="$PWD/packages/dl3.setup.zip"
 want='@SETUP_VERSION@'
-want_code=21
+want_code=22
 
 stop() { echo "$*" >&2; exit 1; }
 
@@ -140,7 +140,7 @@ REGISTRY
             # 1.0.3 code 9 was withdrawn on its release day and replaced by 1.0.3 code 10: not updated here (stop below).
             # Stock AP + AA beta1 (1.0.99.1, code 11) updates 1.0.3 code 10 the same way, and beta2 (1.0.99.2, code 12) beta1 (Claude, 2026-11-29).
             # beta3 (1.0.99.3, code 13) also updates beta2 (Claude, 2026-11-30), beta4 (1.0.99.4, code 14) beta3, beta5 (1.0.99.5, code 15) beta4, beta6 (1.0.99.6, code 16) beta5, beta7 (1.0.99.7, code 17) beta6, beta8 (1.0.99.8, code 18) beta7, and beta9 (1.0.99.9, code 19) beta8.
-            1.0.1/1.0.1/6|1.0.1/1.0.1/7|1.0.2/1.0.2/8|1.0.3/1.0.3/10|1.0.99.1/1.0.99.1/11|1.0.99.2/1.0.99.2/12|1.0.99.3/1.0.99.3/13|1.0.99.4/1.0.99.4/14|1.0.99.5/1.0.99.5/15|1.0.99.6/1.0.99.6/16|1.0.99.7/1.0.99.7/17|1.0.99.8/1.0.99.8/18|1.0.99.9/1.0.99.9/19|1.0.99.9.1/1.0.99.9.1/20) upgrade=$build ;;
+            1.0.1/1.0.1/6|1.0.1/1.0.1/7|1.0.2/1.0.2/8|1.0.3/1.0.3/10|1.0.99.1/1.0.99.1/11|1.0.99.2/1.0.99.2/12|1.0.99.3/1.0.99.3/13|1.0.99.4/1.0.99.4/14|1.0.99.5/1.0.99.5/15|1.0.99.6/1.0.99.6/16|1.0.99.7/1.0.99.7/17|1.0.99.8/1.0.99.8/18|1.0.99.9/1.0.99.9/19|1.0.99.9.1/1.0.99.9.1/20|1.1.0/1.1.0/21) upgrade=$build ;;
             1.0.1/1.0.1/2|1.0.2/1.0.2/3|1.0.3/1.0.3/4|1.0.4/1.0.4/5)
                 stop "이전 DL3 통합 설치가 등록되어 있습니다. 자동 교체를 중단했습니다. 기존 설치기 제거가 필요하면 NEMESIS 매니저에서 DL3 통합 설치 항목만 확인해 주세요." ;;
             *) stop "등록 상태와 Android 빌드를 확인해 주세요. 기존 설치기를 보존했습니다." ;;
@@ -187,7 +187,18 @@ REGISTRY
     done
     stop "작업 $job 완료를 기다리는 시간이 지났습니다. 대기열을 확인해 주세요."
 }
-(main) > DL3-setup-result.txt 2>&1
+(
+    main || exit $?
+    sync
+    # The queue and Android version are verified before opening the installed APK.
+    # NEMESIS shows its USB result dialog afterwards; dismiss it to continue here.
+    opened=$(am start -W -n kr.dl3.setup/.Setup 2>&1)
+    open_rc=$?
+    printf '%s\n' "$opened"
+    [ "$open_rc" = 0 ] && case "$opened" in *'Status: ok'*) true ;; *) false ;; esac \
+        || stop "통합 설치 앱은 준비됐지만 화면을 열지 못했습니다. 앱 목록에서 ‘DL3 통합 설치’를 열어 주세요."
+    echo "설치 화면을 열었습니다. NEMESIS 완료 알림을 확인한 뒤 계속해 주세요."
+) > DL3-setup-result.txt 2>&1
 rc=$?
 sync
 exit "$rc"

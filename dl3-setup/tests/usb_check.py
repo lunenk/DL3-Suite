@@ -64,13 +64,19 @@ case "$1:$2" in
     pkg-info:*)
         case "$2" in
             dl3.setup) v=$(cat version) || exit 1 ;;
-            */packages/dl3.setup.zip) v=1.1.0 ;;
+            */packages/dl3.setup.zip) v=1.1.1 ;;
             dl3.carplay.hotspot|hmgapi.k5-dl3-usb-carplay|kr.drive.home) cat "meta-$2" 2>/dev/null; exit $? ;;
             *) exit 1 ;;
         esac
         echo id=dl3.setup; echo "package-version=$v"; echo installed=1
         ;;
-    queue:list) cat queue ;;
+    queue:list)
+        if [ -f queue-polls ]; then
+            read left < queue-polls
+            if [ "$left" -gt 1 ]; then echo $((left - 1)) > queue-polls
+            else rm queue-polls; : > queue; fi
+        fi
+        cat queue ;;
     queue:add)
         echo 'queued 7 dl3.setup'
         if [ -f fail-job ]; then echo '7 failed install dl3.setup rc=1 unclean=0' > queue
@@ -80,8 +86,12 @@ case "$1:$2" in
                 cp release/dl3.setup/app/DL3Setup.apk data/app/kr.dl3.setup-1.apk
                 echo 'dl3.setup|DL3 통합 설치|0|application' >> data/nemesis/packages.db
             fi
-            echo 1.1.0 > version
-            echo "1.1.0 21" > android-build
+            echo 1.1.1 > version
+            echo "1.1.1 22" > android-build
+            if [ -f delay-job ]; then
+                echo 2 > queue-polls
+                echo '7 running install dl3.setup rc=0 unclean=0' > queue
+            fi
         fi
         ;;
     *) exit 1 ;;
@@ -116,6 +126,22 @@ echo Packages:
 echo '  Package [kr.dl3.setup] (42a9bc):'
 echo "    versionCode=$code targetSdk=19"
 echo "    versionName=$name"
+""")
+    (tool / "am").write_text("""#!/bin/sh
+cd "$DL3_TEST_ROOT" || exit 1
+echo "$*" >> activity-calls
+[ "$*" = 'start -W -n kr.dl3.setup/.Setup' ] || exit 2
+[ "$(cat version)" = 1.1.1 ] && [ "$(cat android-build)" = '1.1.1 22' ] || exit 3
+[ ! -f queue-polls ] || exit 4
+if [ -f fail-am ]; then
+    case "$(cat fail-am)" in
+        error) echo 'Error: Activity class does not exist.'; exit 0 ;;
+        timeout) echo 'Status: timeout'; exit 0 ;;
+        rc) echo 'Status: ok'; exit 1 ;;
+    esac
+fi
+if [ "${DL3_TEST_REAL_AM:-0}" = 1 ]; then exec /system/bin/am "$@"; fi
+echo 'Status: ok'
 """)
     for f in tool.iterdir():
         f.chmod(0o755)
@@ -158,14 +184,26 @@ echo "    versionName=$name"
         subprocess.run(["adb", "push", temp + "/.", remote + "/"], check=True)
         try:
             device(f"chmod 755 {remote}/bin/* && mkdir -p {remote}/data/local/tmp")
-            start = f"cd {remote}/usb && PATH={remote}/bin:/system/bin DL3_TEST_ROOT={remote} sh start-setup.sh"
+            start = f"cd {remote}/usb && PATH={remote}/bin:/system/bin DL3_TEST_ROOT={remote} DL3_TEST_REAL_AM=1 sh start-setup.sh"
 
             def report():
                 return device(f"cat {remote}/usb/DL3-setup-result.txt")
 
             def held(message):
+                device(f": > {remote}/activity-calls")
                 device("if " + start + "; then false; else true; fi")
                 assert message in report(), report()
+                assert not device(f"cat {remote}/activity-calls").strip(), "Launched after failed installation"
+
+            def opened():
+                device("am force-stop kr.dl3.setup")
+                device(f": > {remote}/activity-calls")
+                device(start)
+                assert device(f"cat {remote}/activity-calls").strip() == "start -W -n kr.dl3.setup/.Setup"
+                assert "설치 화면을 열었습니다" in report(), report()
+                activities = device("/system/bin/dumpsys activity activities")
+                assert any("mResumedActivity:" in line and "kr.dl3.setup/.Setup" in line
+                           for line in activities.splitlines()), activities
 
             held("이전 DL3 통합 설치")
             device(f"echo 1.0.1 > {remote}/version && echo '1.0.1 2' > {remote}/android-build")
@@ -174,34 +212,44 @@ echo "    versionName=$name"
             held("기존 설치기를 보존")
             # The released 1.0.1 (code 7) is updated in place through the NEMESIS queue.
             device(f"echo 1.0.1 > {remote}/version && echo '1.0.1 7' > {remote}/android-build")
-            device(start)
-            assert "1.0.1 → 1.1.0 업데이트" in report() and "1.1.0 설치 완료" in report(), report()
-            device(start)
+            opened()
+            assert "1.0.1 → 1.1.1 업데이트" in report() and "1.1.1 설치 완료" in report(), report()
+            opened()
             assert "이미" in report()
+            device(f"echo 1.1.0 > {remote}/version && echo '1.1.0 21' > {remote}/android-build && touch {remote}/delay-job")
+            opened()
+            assert "1.1.0 → 1.1.1 업데이트" in report(), report()
+            device(f"rm {remote}/delay-job")
             device(f"cd {remote} && cp three.db data/nemesis/packages.db")
             held("등록 목록")
             device(f"cd {remote} && rm -r data/nemesis/apps/dl3.setup && cp before.db data/nemesis/packages.db")
             held("등록되지 않은 Android")
             device(f"cd {remote} && rm android-build")
-            device(start)
-            assert "1.1.0 설치 완료" in report()
-            device(f"cmp {remote}/before.db {remote}/usb/DL3-packages-before-2.db")
-            device(start)
-            assert "이미" in report() and device(f"cat {remote}/calls").count("queue add") == 2
+            opened()
+            assert "1.1.1 설치 완료" in report()
+            device(f"cmp {remote}/before.db {remote}/usb/DL3-packages-before-3.db")
+            opened()
+            assert "이미" in report() and device(f"cat {remote}/calls").count("queue add") == 3
         finally:
             device(f"rm -r {remote}")
-        print("KitKat shell: historic/current/orphaned builds, 1.0.1 update, registry mismatch, fresh fixture, reinsert and backup passed")
+        print("KitKat shell: rejected states, 1.0.1/1.1.0 update, fresh fixture, reinsert, backup and real Activity launch passed")
         sys.exit(0)
 
-    def run(success, submissions, message):
+    def run(success, submissions, message, launches=None):
         calls = root / "calls"
         calls.write_text("")
+        activity_calls = root / "activity-calls"
+        activity_calls.write_text("")
         result = subprocess.run(["sh", "start-setup.sh"], cwd=usb, env=env)
         report = (usb / "DL3-setup-result.txt").read_text()
         assert (result.returncode == 0) == success and message in report, report
         log = calls.read_text().splitlines()
         assert sum(line.startswith("queue add ") for line in log) == submissions, log
         assert all(line.split()[0] in {"version", "queue", "pkg-info"} for line in log), log
+        expected_launches = int(success) if launches is None else launches
+        assert activity_calls.read_text().splitlines() == ["start -W -n kr.dl3.setup/.Setup"] * expected_launches
+        if success:
+            assert "설치 화면을 열었습니다" in report, report
 
     for label, code in (("1.0.1", 2), ("1.0.2", 3), ("1.0.3", 4), ("1.0.4", 5)):
         version.write_text(label + "\n")
@@ -214,12 +262,16 @@ echo "    versionName=$name"
         android.write_text(build + "\n")
         run(False, 0, "기존 설치기를 보존")
     # The released 1.0.1 (codes 6 and 7), 1.0.2 (code 8) and 1.0.3 (code 10) are updated in place through the NEMESIS queue, with a backup.
-    for label, code in (("1.0.1", "6"), ("1.0.1", "7"), ("1.0.2", "8"), ("1.0.3", "10"), ("1.0.99.1", "11"), ("1.0.99.2", "12"), ("1.0.99.3", "13"), ("1.0.99.4", "14"), ("1.0.99.5", "15"), ("1.0.99.6", "16"), ("1.0.99.7", "17"), ("1.0.99.8", "18"), ("1.0.99.9", "19"), ("1.0.99.9.1", "20")):
+    for label, code in (("1.0.1", "6"), ("1.0.1", "7"), ("1.0.2", "8"), ("1.0.3", "10"), ("1.0.99.1", "11"), ("1.0.99.2", "12"), ("1.0.99.3", "13"), ("1.0.99.4", "14"), ("1.0.99.5", "15"), ("1.0.99.6", "16"), ("1.0.99.7", "17"), ("1.0.99.8", "18"), ("1.0.99.9", "19"), ("1.0.99.9.1", "20"), ("1.1.0", "21")):
         version.write_text(label + "\n")
         android.write_text(f"{label} {code}\n")
-        run(True, 1, f"{label} → 1.1.0 업데이트")
+        if label == "1.1.0":
+            (root / "delay-job").touch()
+        run(True, 1, f"{label} → 1.1.1 업데이트")
+        if label == "1.1.0":
+            (root / "delay-job").unlink()
         assert (usb / "DL3-packages-before-1.db").read_bytes() == full and db.read_bytes() == full
-        assert android.read_text() == "1.1.0 21\n"
+        assert android.read_text() == "1.1.1 22\n"
         run(True, 0, "이미 DL3 통합 설치")
         for backup in usb.glob("DL3-packages-before-*.db"):
             backup.unlink()
@@ -254,12 +306,20 @@ echo "    versionName=$name"
     run(False, 1, "작업 7 중단")
     (root / "fail-job").unlink()
     (root / "queue").write_text("")
-    run(True, 1, "1.1.0 설치 완료")
+    run(True, 1, "1.1.1 설치 완료")
     assert set(db.read_text().splitlines()) == set(full.decode().splitlines())
     assert (usb / "DL3-packages-before-1.db").read_bytes() == initial
     assert (usb / "DL3-packages-before-2.db").read_bytes() == initial
     run(True, 0, "이미 DL3 통합 설치")
     assert not (usb / "DL3-packages-before-3.db").exists()
+    # Activity Manager may exit 0 while reporting a launch error or timeout.
+    installed_db = db.read_bytes()
+    for failure in ("error", "timeout", "rc"):
+        (root / "fail-am").write_text(failure)
+        run(False, 0, "앱은 준비됐지만 화면을 열지 못했습니다", launches=1)
+        assert android.read_text() == "1.1.1 22\n" and db.read_bytes() == installed_db
+    (root / "fail-am").unlink()
+    run(True, 0, "이미 DL3 통합 설치")
     # NEMESIS 1.17.2 (2026-11-28): same CLI and registry format, accepted like 1.17.1.
     (root / "nemesis-version").write_text("1.17.2\n")
     run(True, 0, "이미 DL3 통합 설치")
@@ -283,4 +343,4 @@ echo "    versionName=$name"
     (root / "appear-after-read").touch()
     run(False, 0, "조회 중 Android 통합 설치 앱 상태가 바뀌었습니다")
     assert db.read_bytes() == initial
-print("USB checks passed: APK identity, registry, queue, fresh installation, current revision and backups")
+print("USB checks passed: APK identity, registry, queue, install/update/reinsert launch, launch failures and backups")
