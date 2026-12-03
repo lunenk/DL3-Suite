@@ -777,5 +777,15 @@ public final class PlanCheck {
         eq("current removal allowed", Plan.A_UNINSTALL, Plan.view(f, Plan.A_REMOVE, Plan.CARPLAY).current.action);
         f.queueFailed = "12 " + Plan.HOME;
         eq("failed queue recovery takes priority", Plan.A_RETRY, Plan.view(f, Plan.A_START, Plan.HOME).current.action);
+        f.queueFailed = null;
+        f.allowNetwork = false;
+        eq("network selection cannot skip start", Plan.A_START, Plan.view(f, null, Plan.FIREWALL).current.action);
+        eq("network allowed after start", Plan.A_NETWORK, Plan.view(f, Plan.A_START, Plan.FIREWALL).current.action);
+        f = unit("1.17.1", Plan.HMGAPI, "1.1.0", Plan.STOCK, Plan.STOCK_VER);
+        f.stockName = Plan.STOCK_NAME;
+        Plan.Step off = Plan.view(f, null, Plan.STOCK).current;
+        eq("AP switch removal cannot skip preparation", Plan.A_START, off.action);
+        eq("AP switch keeps unplug instruction", true, off.guide.contains("AX900mini가 꽂혀 있으면 뽑아 주세요."));
+        eq("AP switch removal allowed after start", Plan.A_UNINSTALL, Plan.view(f, Plan.A_START, Plan.STOCK).current.action);
     }
 }

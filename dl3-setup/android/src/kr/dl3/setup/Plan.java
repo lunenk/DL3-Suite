@@ -549,7 +549,7 @@ final class Plan {
         if (s.current.kind == Kind.BUSY || s.current.kind == Kind.BLOCKED || CHOOSE.equals(s.current.title)) return s;
         if (ready(f)) {
             String pending = updates(f);
-            boolean installing = A_INSTALL.equals(s.current.action);
+            boolean installing = A_INSTALL.equals(s.current.action) || A_UNINSTALL.equals(s.current.action);
             String label = installing ? "설치 시작" : "설치 상태 확인";
             String preparation = !installing ? "모든 패키지가 이미 설치되어 있습니다."
                     : !stock(f) ? "설치 USB를 빼 주세요.\n" + DONGLE_OFF
@@ -616,7 +616,9 @@ final class Plan {
             row = new Step(row.title, row.kind, "먼저 ‘" + next.title + "’ 단계를 완료해 주세요.\n\n" + row.guide,
                     A_NONE, null, row.pkg);
         }
-        if (mode == null && !independentHome && A_INSTALL.equals(row.action) && A_START.equals(s.current.action)) {
+        if (mode == null && !independentHome && A_START.equals(s.current.action)
+                && (A_INSTALL.equals(row.action) || A_UNINSTALL.equals(row.action)
+                    || A_NETWORK.equals(row.action) || A_UNNETWORK.equals(row.action))) {
             row = new Step(row.title, row.kind, s.current.guide, A_START, s.current.button, row.pkg);
         }
         s.current = row;
