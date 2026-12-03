@@ -5,7 +5,7 @@ name: DL3 setup APK and USB
 # (the copy kept in the private lunenk/DL3-signing-keys repository).
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main, "codex/**", "claude/**"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -44,6 +44,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/checks"
           javac -encoding UTF-8 -d "$RUNNER_TEMP/checks" src/kr/dl3/setup/Plan.java checks/PlanCheck.java
           java -cp "$RUNNER_TEMP/checks" kr.dl3.setup.PlanCheck
+      - name: Dongle AP recovery and connection lifecycle
+        run: |
+          node dl3-setup/tests/lan-ap-recovery.cjs
+          for test in hotspot-fast hotspot-home hotspot-power; do
+            sh "dl3-setup/tests/$test.sh" dl3-setup/lan-ap/svc/hotspot.sh
+          done
       - name: Build the APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,17 +61,18 @@ jobs:
           setup=dl3-setup/android/out/DL3Setup.apk
           bash dl3-setup/refresh/build.sh
           git diff --exit-code -- dl3-setup/refresh/release-files.jar
-          bash dl3-setup/android/build.sh
+          if [ "$SIGNED" = 1 ]; then
+            DEBUG_KEYSTORE="$HOME/.cache/dl3-setup/debug.keystore" bash dl3-setup/android/build.sh
+          else
+            BUILD_UNSIGNED=1 bash dl3-setup/android/build.sh
+          fi
           if [ "$SIGNED" != 1 ]; then
-            # No secret: keep this throwaway-key build for re-signing with the private key repo's
-            # tools/resign_apk.py (AGENTS.md); [commit-apk] on a push commits it. Then check the committed APK.
-            cp "$setup" dl3-setup/android/out/DL3Setup-ci-unsigned.apk
-            git checkout -- "$setup"
+            # No secret: compile unsigned and verify the committed officially signed APK below.
             if [ "$GITHUB_EVENT_NAME" = push ] && printf '%s' "$HEAD_MSG" | grep -qF '[commit-apk]'; then
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git add -f dl3-setup/android/out/DL3Setup-ci-unsigned.apk
-              git commit -m "DL3 setup: throwaway-key APK built by CI run $GITHUB_RUN_ID from $GITHUB_SHA (re-sign before release)" || true
+              git commit -m "DL3 setup: unsigned APK built by CI run $GITHUB_RUN_ID from $GITHUB_SHA (sign before release)" || true
               git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
             fi
           fi
@@ -79,9 +86,9 @@ jobs:
             "$BUILD_TOOLS/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
             grep -F "android:label(" "$RUNNER_TEMP/manifest.txt" | grep -Fq "(Raw: \"$label\")"
           }
-          verify_apk "$setup" kr.dl3.setup 19 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.0.99.9
-          unzip -p releases/drive-home-1.0.99.8/DL3-DriveHome-1.0.99.8-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
-          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 23 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.0.99.8
+          verify_apk "$setup" kr.dl3.setup 21 'DL3 통합 설치' 44dae18472a5bb2332ca36cd0e87687effe6798cda959688299b1d4b7aea5d6f 1.1.0
+          unzip -p releases/drive-home-1.1.0/DL3-DriveHome-1.1.0-NEMESIS.zip app/DriveHome.apk > "$RUNNER_TEMP/DriveHome.apk"
+          verify_apk "$RUNNER_TEMP/DriveHome.apk" kr.drive.home 29 '드라이브 홈' 2851e9bb4e82b5aea7aec30a0c0078efa55d2c67ae88f28e708630cc6c55f018 1.1.0
       - name: Save the verified signed installer APK
         uses: actions/upload-artifact@v4
         with:
@@ -101,18 +108,18 @@ jobs:
           SUMS
           mkdir "$RUNNER_TEMP/sdk" && unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/sdk"
           HMGAPI_SDK="$RUNNER_TEMP/sdk" sh dl3-setup/tests/stock_ap_engine.sh \
-            releases/dl3-components-1.1.0-beta.7/hmgapi.dl3-stock-ap.zip \
-            releases/dl3-components-1.1.0-beta.7/hmgapi.k5-dl3-usb-carplay.zip "$RUNNER_TEMP/rc10.zip"
+            releases/dl3-components-1.1.0/hmgapi.dl3-stock-ap.zip \
+            releases/dl3-components-1.1.0/hmgapi.k5-dl3-usb-carplay.zip "$RUNNER_TEMP/rc10.zip"
       - name: Assemble and check the USB
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/usb"
           python3 dl3-setup/build_setup.py --setup-apk dl3-setup/android/out/DL3Setup.apk \
-            --output "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta9-USB.zip"
-          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta9-USB.zip"
-          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta9-USB.zip"
+            --output "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
+          python3 dl3-setup/tests/package_descriptions.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
+          python3 dl3-setup/tests/usb_check.py "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip"
           cd "$RUNNER_TEMP/usb"
-          sha256sum DL3-Setup-StockAP-AA-beta9-USB.zip > SHA256SUMS
+          sha256sum DL3-Setup-1.1.0-USB.zip > SHA256SUMS
           cp "$GITHUB_WORKSPACE/dl3-setup/android/out/DL3Setup.apk" .
       # Only on a push whose head commit message has [commit-apk]. A push made with the job token starts no new run.
       - name: Commit the APK and the USB to this branch
@@ -121,12 +128,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mkdir -p releases/dl3-suite-1.1.0-beta.9
-          cp "$RUNNER_TEMP/usb/DL3-Setup-StockAP-AA-beta9-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.1.0-beta.9/
+          mkdir -p releases/dl3-suite-1.1.0
+          cp "$RUNNER_TEMP/usb/DL3-Setup-1.1.0-USB.zip" "$RUNNER_TEMP/usb/SHA256SUMS" releases/dl3-suite-1.1.0/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.1.0-beta.9
-          git commit -m "DL3 setup beta9: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
+          git add dl3-setup/android/out/DL3Setup.apk releases/dl3-suite-1.1.0
+          git commit -m "DL3 setup 1.1.0: APK and USB built by CI run $GITHUB_RUN_ID from $GITHUB_SHA"
           git pull --rebase -X theirs "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_REF_NAME}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4
@@ -158,7 +165,7 @@ jobs:
           arch: x86
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system -skin 1280x456
           disable-animations: true
-          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-StockAP-AA-beta9-USB.zip
+          script: bash dl3-setup/tests/screens.sh artifact/DL3Setup.apk screens artifact/DL3-Setup-1.1.0-USB.zip
       # Only on a push whose head commit message has [commit-screens]: the screenshots go in dl3-setup/screens.
       - name: Commit the screenshots to this branch
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-screens]')

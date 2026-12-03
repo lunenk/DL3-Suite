@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (beta9, 1.0.99.9) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (1.1.0) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.0.99.9"   # 1.1.0-beta.9 (Claude, 2026-12-01: CarPlay + AA beta.7; beta.8: HMG-API-listed mods read right, Drive Home beta.8)
+SETUP_VERSION = "1.1.0"
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta2 splits beta1's Stock AP + AA: DL3 Stock AP (built-in Wi-Fi only) and DL3 Wireless CarPlay + AA for both ways
 # (dl3-setup/tools/stock_ap_component.py)
@@ -25,12 +25,12 @@ SETUP_VERSION = "1.0.99.9"   # 1.1.0-beta.9 (Claude, 2026-12-01: CarPlay + AA be
 # beta7 (owner's instruction, 2026-12-01: never on NEMESIS 1.16): every package below and dl3.setup itself has depends
 # usb-handler@>=1.17.1 (tools/nemesis_min_beta7_component.py; LAN AP 1.1.0-beta.3 from lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #25)
 NEMESIS_MIN = "usb-handler@>=1.17.1"
-HOTSPOT_VERSION = "1.0.99.3"
-CARPLAY_VERSION = "1.0.99.7"   # beta7: CarPlay again after a start (dl3_resume_carplay, tools/carplay_beta7_component.py); beta6: beta5's code, NEMESIS condition
+HOTSPOT_VERSION = "1.1.0"
+CARPLAY_VERSION = "1.1.0"
 CARPLAY_NAME = "DL3 Wireless CarPlay + AA"
-CARPLAY_MOD_VERSION = "1.1.0-beta.7"
-COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.7"   # the LAN AP 1.1.0-beta.3
-BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0-beta.9"   # CarPlay + AA beta7 and Stock AP beta3 (beta7's)
+CARPLAY_MOD_VERSION = "1.1.0"
+COMPONENTS = REPO / "releases/dl3-components-1.1.0"
+BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0"
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
@@ -38,11 +38,11 @@ MOD_SIGNER_SHA = "ab81ed4a1301cbbeebbe8bc9d5c88569ae14c73cfd6981e6fd37eccd507ce2
 STOCK = "hmgapi.dl3-stock-ap"
 STOCK_MOD = "dl3-stock-ap"
 STOCK_NAME = "DL3 Stock AP"
-STOCK_MOD_VERSION = "1.1.0-beta.3"
+STOCK_MOD_VERSION = "1.1.0"
 # 1.1.0-beta.7: faster startup safety notice close; right split screen option (HMG-API mod, needs HMG-API 1.1.0 only to turn it on), depends usb-handler@>=1.17.1 (lunenk/DL3-DriveHome PR #17, #18)
 # 1.1.0-beta.8: reads HMG-API's version without sed/head (beta.7 never saw HMG-API 1.1.0, so the split screen option stayed off) (lunenk/DL3-DriveHome PR #19)
-HOME = REPO / "releases/drive-home-1.0.99.8/DL3-DriveHome-1.0.99.8-NEMESIS.zip"
-HOME_SHA = "3aad3a33affba67f09d5f17358138ca8367a7bc3788b7d8c915a17d65c2bd7a1"
+HOME = REPO / "releases/drive-home-1.1.0/DL3-DriveHome-1.1.0-NEMESIS.zip"
+HOME_SHA = "ac6d5fde241c7be85a5d0d179896d92c807eedb39cbaae3bcadfe40d9041fb99"
 
 
 VERIFIED_MODELS = (
@@ -53,7 +53,7 @@ RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인�
 HOME_FEATURE = "홈 화면에서 시계와 날씨를 확인하고, 폰 프로젝션의 연결 방식 아래에서 현재 재생 중인 곡명과 가수를 볼 수 있습니다. 시동 안전 안내 닫기·우측 분할 화면 숨기기 옵션도 있습니다."
 HOME_CAUTION = "업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다."
 SETUP_FEATURE = "내장 Wi-Fi(Stock AP)나 무선랜카드(LAN AP)를 골라 CarPlay + AA, 드라이브 홈과 함께 설치·제거합니다."
-SETUP_CAUTION = "시험판입니다. 동글로 설치할 때는 설치 전 동글을 빼세요."
+SETUP_CAUTION = "동글로 설치할 때는 설치 전 동글을 빼세요."
 
 
 def sha(b):
@@ -72,6 +72,7 @@ def pack(entries):
     with ZipFile(out, "w") as z:
         for name, data in entries:
             info = ZipInfo(name, DATE)
+            info.create_system = 3  # Keep Unix ZIP metadata identical to the released components on every builder.
             info.compress_type = ZIP_STORED if name.endswith((".zip", ".apk")) else ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             z.writestr(info, data)
@@ -196,7 +197,7 @@ id=dl3.setup
 name=DL3 통합 설치
 type=application
 package-version={SETUP_VERSION}
-short-desc="내장 Wi-Fi나 무선랜카드로 무선 CarPlay·AA, 드라이브 홈 설치 (시험판)"
+short-desc="내장 Wi-Fi나 무선랜카드로 무선 CarPlay·AA, 드라이브 홈 설치"
 detailed-desc="{description}"
 os="{OS}"
 models="any"

@@ -15,11 +15,11 @@ MODEL_LINES = (
     "무선 랜카드는 ipTIME AX900mini 모델만 테스트했습니다."
 )
 RESPONSIBILITY = "설치나 사용 중 발생하는 문제는 사용자 본인의 책임입니다."
-HOME_APK_SHA = "663826f641ef016952d1d86714d5b20ce7a70e5fe0455d3089144936c28f7d72"
+HOME_APK_SHA = "9b67b4c75d3530e93677a9bc488bfcd13a82276e129988115a3b984fee8275c6"
 RELEASES = Path(__file__).resolve().parents[2] / "releases"
 
 
-def check_description(package, features, precautions=()):
+def check_description(package, features, precautions=(), model_lines=MODEL_LINES):
     raw = package.read("NEMESIS.data").decode()
     fields = descriptor_fields(raw)
     assert 0 < len(fields["short-desc"]) <= 64 and "\n" not in fields["short-desc"]
@@ -35,14 +35,14 @@ def check_description(package, features, precautions=()):
     paragraphs = displayed.split("\n\n")
     assert len(paragraphs) == (4 if precautions else 3), paragraphs
     assert all(word in paragraphs[0] for word in features), paragraphs[0]
-    assert paragraphs[1] == MODEL_LINES and paragraphs[-1] == RESPONSIBILITY, paragraphs
+    assert paragraphs[1] == model_lines and paragraphs[-1] == RESPONSIBILITY, paragraphs
     if precautions:
         assert all(word in paragraphs[2] for word in precautions), paragraphs[2]
     return paragraphs
 
 
 def check_home_payload(embedded):
-    original = RELEASES / "drive-home-1.0.99.8/DL3-DriveHome-1.0.99.8-NEMESIS.zip"
+    original = RELEASES / "drive-home-1.1.0/DL3-DriveHome-1.1.0-NEMESIS.zip"
     with ZipFile(original) as standalone:
         assert embedded.namelist() == standalone.namelist()
         for member in standalone.namelist():
@@ -57,13 +57,14 @@ def check_home_payload(embedded):
 
 with ZipFile(sys.argv[1]) as usb, ZipFile(io.BytesIO(usb.read("packages/dl3.setup.zip"))) as setup:
     check_description(setup, ("내장 Wi-Fi", "Stock AP", "LAN AP", "CarPlay + AA", "드라이브 홈", "설치"),
-                      ("시험판", "설치 전 동글을 빼세요"))
+                      ("설치 전 동글을 빼세요",))
     with ZipFile(io.BytesIO(setup.read("payload/dl3.carplay.hotspot.zip"))) as hotspot:
         check_description(hotspot, ("USB", "Wi-Fi", "무선 CarPlay"),
                           ("설치 전 랜카드가 꽂혀 있으면 빼세요", "모든 패키지 설치가 끝나면",
-                           "랜카드를 꽂고 아이폰을 연결", "Apple CarPlay 연결을 2분 이상 유지"))
+                           "랜카드를 꽂고 아이폰을 연결", "Apple CarPlay 연결을 2분 이상 유지"),
+                          model_lines="원본은 K5 DL3·CarPlay·AX900mini에서 확인했습니다.\n이번 수정판은 PC 검증만 마쳤습니다.")
     with ZipFile(io.BytesIO(setup.read("payload/hmgapi.k5-dl3-usb-carplay.zip"))) as carplay:
-        paragraphs = check_description(carplay, ("무선", "CarPlay", "Android Auto", "계기판", "HUD"), ("시험판", "서명", "업데이트"))
+        paragraphs = check_description(carplay, ("무선", "CarPlay", "Android Auto", "계기판", "HUD"), ("정식", "서명", "업데이트"))
         with ZipFile(io.BytesIO(carplay.read("mod/package.zip"))) as mod:
             signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
             assert paragraphs[1:] == signed[1:], "CarPlay warnings differ from the signed HMG-API mod"
@@ -73,12 +74,12 @@ with ZipFile(sys.argv[1]) as usb, ZipFile(io.BytesIO(usb.read("packages/dl3.setu
         assert 0 < len(fields["short-desc"]) <= 64 and 0 < len(fields["detailed-desc"]) <= 256
         paragraphs = fields["detailed-desc"].split("\n\n")
         assert "내장 Wi-Fi" in paragraphs[0] and "CarPlay + AA" in paragraphs[0], paragraphs
-        assert "시험판" in paragraphs[1] and "AX900mini" not in fields["detailed-desc"], paragraphs
+        assert "실차 확인 전" in paragraphs[1] and "AX900mini" not in fields["detailed-desc"], paragraphs
         assert paragraphs[-1] == RESPONSIBILITY, paragraphs
         with ZipFile(io.BytesIO(stock.read("mod/package.zip"))) as mod:
             signed = json.loads(mod.read("mod.json"))["description"].split("\n\n")
             assert sorted(mod.namelist()) == sorted(["mod.json", "META-HMGAPI/manifest.json", "META-HMGAPI/signature"]), mod.namelist()
-            assert signed[-1] == RESPONSIBILITY and "시험판(beta3)" in signed[1], signed
+            assert signed[-1] == RESPONSIBILITY and "실차 확인 전" in signed[1], signed
     with ZipFile(io.BytesIO(setup.read("payload/kr.drive.home.zip"))) as home:
         check_description(home, ("시계", "날씨", "폰 프로젝션", "곡명", "가수"),
                           ("업데이트하면 배경화면과 시계 설정이 초기화될 수 있습니다.",))
