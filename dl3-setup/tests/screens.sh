@@ -75,8 +75,10 @@ button_coordinates() {
     adb pull /data/local/tmp/setup-ui.xml "$tmp/ui.xml" >/dev/null
     python3 - "$tmp/ui.xml" "$1" <<'PYTHON'
 import re, sys, xml.etree.ElementTree as ET
-button = next(n for n in ET.parse(sys.argv[1]).iter("node")
-              if sys.argv[2] in (n.get("text"), n.get("content-desc")) and n.get("clickable") == "true")
+matches = [n for n in ET.parse(sys.argv[1]).iter("node")
+           if sys.argv[2] in (n.get("text"), n.get("content-desc")) and n.get("clickable") == "true"]
+button = next((n for n in matches if n.get("class") == "android.widget.Button"), None)
+if button is None: button = matches[0]
 x0, y0, x1, y1 = map(int, re.findall(r"[0-9]+", button.get("bounds")))
 print((x0+x1)//2, (y0+y1)//2)
 PYTHON
