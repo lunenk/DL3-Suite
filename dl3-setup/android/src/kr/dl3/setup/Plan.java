@@ -16,7 +16,7 @@ final class Plan {
     static final String SELF = "dl3.setup";
     static final String HMGAPI = "hmgapi", HMGAPI_VER = "1.0.99.10", HMGAPI_NAME = "1.1.0";   // 1.0.99.10 is 1.1.0-rc.10, the same code as 1.1.0
     static final String NEMESIS_MIN = "1.17.1";
-    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.1.0", HOTSPOT_NAME = "DL3 Wireless LAN AP";
+    static final String HOTSPOT = "dl3.carplay.hotspot", HOTSPOT_VER = "1.1.1", HOTSPOT_NAME = "DL3 Wireless LAN AP";
     // beta6 (owner's request, 2026-12-01): LAN AP 1.0.99.1 = 1.1.0-beta.1, fast start for a proven dongle; 1.0.1 updates in place
     static final String HOTSPOT_STABLE = "1.0.1";
     // beta7 (owner's instruction, 2026-12-01: never on NEMESIS 1.16): every bundled package and dl3.setup itself
@@ -31,7 +31,7 @@ final class Plan {
     // beta9 (Claude, 2026-12-01): 1.0.99.7 = 1.1.0-beta.7, CarPlay again after a start (dl3_resume_carplay); beta2-6 update in place
     static final String CARPLAY = "hmgapi.k5-dl3-usb-carplay", CARPLAY_VER = "1.1.0", CARPLAY_BETA2 = "1.0.99.2", CARPLAY_BETA3 = "1.0.99.3", CARPLAY_BETA4 = "1.0.99.4", CARPLAY_BETA5 = "1.0.99.5", CARPLAY_BETA6 = "1.0.99.6", CARPLAY_NAME = "DL3 Wireless CarPlay + AA", CARPLAY_MOD = "k5-dl3-usb-carplay";
     static final String CARPLAY_NAME_102 = "DL3 Wireless CarPlay";   // 1.0.1 and 1.0.2: the same signer, updated in place
-    static final String HOME = "kr.drive.home", HOME_VER = "1.1.0", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.8 (beta8: beta.7 + reads HMG-API's version on the unit; beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
+    static final String HOME = "kr.drive.home", HOME_VER = "1.1.1", HOME_NAME = "드라이브 홈";   // 1.1.0-beta.8 (beta8: beta.7 + reads HMG-API's version on the unit; beta7: right split screen option via HMG-API, faster safety notice close, depends usb-handler@>=1.17.1)
     // beta2: the built-in Wi-Fi on its own, a mod with no code that has HMG-API turn the chip and the projection AP on
     // beta7 (Claude, 2026-12-01): 1.0.99.3 = 1.1.0-beta.3, beta2's mod with depends usb-handler@>=1.17.1; beta2 updates in place
     static final String STOCK = "hmgapi.dl3-stock-ap", STOCK_VER = "1.1.0", STOCK_BETA2 = "1.0.99.2", STOCK_NAME = "DL3 Stock AP";
@@ -417,13 +417,13 @@ final class Plan {
 
     private static boolean legacyHotspot(Facts f) {
         if (HOTSPOT_NAME.equals(f.hotspotName))   // beta6, beta7 (Claude, 2026-12-01)
-            return Arrays.asList(HOTSPOT_STABLE, HOTSPOT_BETA1, HOTSPOT_BETA2, HOTSPOT_BETA3, "1.0.99.3.1").contains(f.pkgs.get(HOTSPOT));
+            return Arrays.asList(HOTSPOT_STABLE, HOTSPOT_BETA1, HOTSPOT_BETA2, HOTSPOT_BETA3, "1.0.99.3.1", "1.1.0").contains(f.pkgs.get(HOTSPOT));
         return OLD_HOTSPOT.equals(f.hotspotName)
                 && Arrays.asList("1.5.12", "1.5.14", "1.5.15", "1.5.16").contains(f.pkgs.get(HOTSPOT));
     }
 
     private static boolean legacyHome(Facts f) {
-        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6", "1.0.99.7", "1.0.99.8", "1.0.99.10", "1.0.99.12", "1.0.5", "1.0.6", "1.0.7", "1.0.8").contains(f.pkgs.get(HOME));
+        return HOME_NAME.equals(f.homeName) && Arrays.asList("0.8", "0.9", "0.9.1", "0.10", "0.11", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.99.1", "1.0.99.2", "1.0.99.3", "1.0.99.4", "1.0.99.5", "1.0.99.6", "1.0.99.7", "1.0.99.8", "1.0.99.10", "1.0.99.12", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.1.0").contains(f.pkgs.get(HOME));
     }
 
     /** beta7 (Claude, 2026-12-01): beta2's Stock AP, same id and signer, updates in place. */

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the DL3 setup USB (1.1.1) from the verified NEMESIS components and Setup APK."""
+"""Assemble the DL3 setup USB (1.1.2) from the verified NEMESIS components and Setup APK."""
 import argparse
 import base64
 import hashlib
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATE = (2026, 11, 29, 0, 0, 0)
 OS = "DL3.KOR.*.260902,DL322.KOR.*.260902,DL3HEV.KOR.*.260902,DL3HEV22.KOR.*.260902"
-SETUP_VERSION = "1.1.1"
+SETUP_VERSION = "1.1.2"
 # Setup 1.0.3: DL3 Wireless LAN AP stays 1.0.1; CarPlay 1.0.2 needs HMG-API 1.1.0 (dl3-setup/tools/carplay_component.py)
 # beta2 splits beta1's Stock AP + AA: DL3 Stock AP (built-in Wi-Fi only) and DL3 Wireless CarPlay + AA for both ways
 # (dl3-setup/tools/stock_ap_component.py)
@@ -25,12 +25,12 @@ SETUP_VERSION = "1.1.1"
 # beta7 (owner's instruction, 2026-12-01: never on NEMESIS 1.16): every package below and dl3.setup itself has depends
 # usb-handler@>=1.17.1 (tools/nemesis_min_beta7_component.py; LAN AP 1.1.0-beta.3 from lunenk/DL3HEV-Nemesis-CarPlay-TBT PR #25)
 NEMESIS_MIN = "usb-handler@>=1.17.1"
-HOTSPOT_VERSION = "1.1.0"
+HOTSPOT_VERSION = "1.1.1"
 CARPLAY_VERSION = "1.1.0"
 CARPLAY_NAME = "DL3 Wireless CarPlay + AA"
 CARPLAY_MOD_VERSION = "1.1.0"
-COMPONENTS = REPO / "releases/dl3-components-1.1.0"
-BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.0"
+COMPONENTS = REPO / "releases/dl3-components-1.1.1"
+BETA_COMPONENTS = REPO / "releases/dl3-components-1.1.1"
 HOTSPOT = "dl3.carplay.hotspot"
 CARPLAY = "hmgapi.k5-dl3-usb-carplay"
 MOD_ID = "k5-dl3-usb-carplay"
@@ -41,8 +41,8 @@ STOCK_NAME = "DL3 Stock AP"
 STOCK_MOD_VERSION = "1.1.0"
 # 1.1.0-beta.7: faster startup safety notice close; right split screen option (HMG-API mod, needs HMG-API 1.1.0 only to turn it on), depends usb-handler@>=1.17.1 (lunenk/DL3-DriveHome PR #17, #18)
 # 1.1.0-beta.8: reads HMG-API's version without sed/head (beta.7 never saw HMG-API 1.1.0, so the split screen option stayed off) (lunenk/DL3-DriveHome PR #19)
-HOME = REPO / "releases/drive-home-1.1.0/DL3-DriveHome-1.1.0-NEMESIS.zip"
-HOME_SHA = "ac6d5fde241c7be85a5d0d179896d92c807eedb39cbaae3bcadfe40d9041fb99"
+HOME = REPO / "releases/drive-home-1.1.1/DL3-DriveHome-1.1.1-NEMESIS.zip"
+HOME_SHA = "a2cb7989f7b9ba4a38b9456ff8be183c5208ede92688ccb339239822784380a9"
 
 
 VERIFIED_MODELS = (
