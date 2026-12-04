@@ -277,7 +277,7 @@ adb pull "$F/submissions" "$tmp/submissions" >/dev/null
 test "$(tr -d '\r' < "$tmp/submissions")" = /data/nemesis/apps/dl3.setup/payload/kr.drive.home.zip
 state 1.17.1 "$hmg$ap$cp_unknown$home" '' yes
 show_screen started "설치된 버전 9.9"
-coordinates=$(button_coordinates "드라이브 홈 1.1.0, 완료")
+coordinates=$(button_coordinates "드라이브 홈 1.1.1, 완료")
 adb shell input tap $coordinates
 wait_for_text "다시 시작"
 capture "select-6-home-only-restart"
