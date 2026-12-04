@@ -62,7 +62,11 @@ wait_for_text() {
         if adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null; then break; fi
         sleep 1
     done
-    adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null
+    adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null || {
+        echo "Missing screen text: $expected" >&2
+        adb pull /data/local/tmp/setup-ui.xml "$out/failed-ui.xml" >/dev/null
+        return 1
+    }
     if adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'NEMESIS 매니저로 돌아가기'; then exit 1; fi
 }
 # The first branch of a new install (built-in Wi-Fi or AX900mini) as if pressed; empty shows the choice.
@@ -152,10 +156,10 @@ PYTHON
 }
 hmg='hmgapi|HMG-API|0|application|1.1.0|\n'
 ap_old='dl3.carplay.hotspot|DL3 USB Wi-Fi Hotspot|0|service,application|1.5.16|\n'
-ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.1.0|usb-handler@>=1.17.1\n'
+ap='dl3.carplay.hotspot|DL3 Wireless LAN AP|0|service,application|1.1.1|usb-handler@>=1.17.1\n'
 cp_old='hmgapi.k5-dl3-usb-carplay|DL3 NEMESIS Wireless CarPlay + TBT|0|application|1.98.3|dl3.carplay.hotspot@>=1.5.16,hmgapi@>=1.0.99.10\n'
 cp='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.1.0|usb-handler@>=1.17.1,hmgapi@>=1.0.99.10,!hmgapi.dl3-stock-ap-aa\n'
-home='kr.drive.home|드라이브 홈|0|application|1.1.0|usb-handler@>=1.17.1\n'
+home='kr.drive.home|드라이브 홈|0|application|1.1.1|usb-handler@>=1.17.1\n'
 # NEMESIS opens its result dialog after the USB script has launched Setup.
 # Closing that independent task must reveal Setup without a manual app launch.
 state 1.17.1 "$hmg" '' no
@@ -195,7 +199,7 @@ for size in 1280x456 800x480; do
     show_screen started "설치된 버전 9.9"
     verify_navigation
     capture "$size-select-1-blocked-carplay"
-    coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+    coordinates=$(button_coordinates "드라이브 홈 1.1.1 업데이트")
     adb shell input tap $coordinates
     wait_for_text "드라이브 홈 업데이트"
     capture "$size-select-2-home-update"
@@ -205,9 +209,9 @@ for size in 1280x456 800x480; do
     adb shell input tap $coordinates
     wait_for_text "설치된 버전 9.9"
     # Completed rows can also be inspected without offering a reinstall.
-    coordinates=$(button_coordinates "DL3 Wireless LAN AP 1.1.0, 완료")
+    coordinates=$(button_coordinates "DL3 Wireless LAN AP 1.1.1, 완료")
     adb shell input tap $coordinates
-    wait_for_text "현재 버전 1.1.0"
+    wait_for_text "현재 버전 1.1.1"
     capture "$size-select-3-installed-ap"
     coordinates=$(button_coordinates "닫기")
     adb shell input tap $coordinates
@@ -234,7 +238,7 @@ cp_synced='hmgapi.k5-dl3-usb-carplay|DL3 Wireless CarPlay + AA|0|application|1.0
 state 1.17.1 "$hmg$ap$cp_synced$home_old" '' yes
 show_screen started "DL3 Wireless CarPlay + AA 업데이트"
 capture "select-4-photo-beta6-normalized"
-coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+coordinates=$(button_coordinates "드라이브 홈 1.1.1 업데이트")
 adb shell input tap $coordinates
 wait_for_text "드라이브 홈 업데이트"
 coordinates=$(button_coordinates "드라이브 홈 업데이트")
@@ -247,7 +251,7 @@ if grep -E '^queue (add|uninstall|delete)' "$tmp/calls"; then exit 1; fi
 # A valid independent Home update submits only that package, even with unknown CarPlay.
 state 1.17.1 "$hmg$ap$cp_unknown$home_old" '' yes
 show_screen started "설치된 버전 9.9"
-coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+coordinates=$(button_coordinates "드라이브 홈 1.1.1 업데이트")
 adb shell input tap $coordinates
 wait_for_text "드라이브 홈 업데이트"
 coordinates=$(button_coordinates "드라이브 홈 업데이트")
@@ -277,7 +281,7 @@ adb pull "$F/submissions" "$tmp/submissions" >/dev/null
 test "$(tr -d '\r' < "$tmp/submissions")" = /data/nemesis/apps/dl3.setup/payload/kr.drive.home.zip
 state 1.17.1 "$hmg$ap$cp_unknown$home" '' yes
 show_screen started "설치된 버전 9.9"
-coordinates=$(button_coordinates "드라이브 홈 1.1.0, 완료")
+coordinates=$(button_coordinates "드라이브 홈 1.1.1, 완료")
 adb shell input tap $coordinates
 wait_for_text "다시 시작"
 capture "select-6-home-only-restart"
@@ -286,7 +290,7 @@ adb shell pm clear kr.dl3.setup >/dev/null
 # for the same process-wide executor rather than submitting the package twice.
 state 1.17.1 "$hmg$ap$cp_unknown$home_old" '' yes
 show_screen started "설치된 버전 9.9"
-coordinates=$(button_coordinates "드라이브 홈 1.1.0 업데이트")
+coordinates=$(button_coordinates "드라이브 홈 1.1.1 업데이트")
 adb shell input tap $coordinates
 wait_for_text "드라이브 홈 업데이트"
 coordinates=$(button_coordinates "드라이브 홈 업데이트")

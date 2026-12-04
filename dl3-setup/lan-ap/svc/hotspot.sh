@@ -94,6 +94,10 @@ owns_port() {
 }
 
 stop_ap() {
+    # NEMESIS 1.17.2 svc_stop sends TERM to this shell only and KILLs it 200 ms later.
+    # Signal both children before anything that can take time (setprop, the 1 s waits below).
+    signal_child "$DH" dnsmasq
+    signal_child "$HA" hostapd
     if [ "$READY" = 1 ]; then
         setprop sys.kp.dongle 0
         setprop sys.kp.aa_ap 0
@@ -175,6 +179,45 @@ clear_ap_pause() {
     AP_PAUSED=0
 }
 
+signal_child() {
+    child_alive "$1" "$2" && kill "$1" 2>/dev/null
+    return 0
+}
+
+# A service KILLed before its EXIT trap finished leaves hostapd/dnsmasq under init (PPID 1),
+# where child_alive never sees them again. Match only this package's own processes: our
+# hostapd config or our DHCP interface on the command line.
+stop_orphans() {
+    orphans=
+    for orphan_stat in /proc/[0-9]*/stat; do
+        orphan=${orphan_stat#/proc/}; orphan=${orphan%/stat}
+        if process_child "$orphan" hostapd 1; then orphan_mark=$CONF
+        elif process_child "$orphan" dnsmasq 1; then orphan_mark="--interface=$WIF"
+        else continue; fi
+        "$BB" grep -qF -e "$orphan_mark" "/proc/$orphan/cmdline" 2>/dev/null || continue
+        kill "$orphan" 2>/dev/null && orphans="$orphans $orphan"
+    done
+    [ -n "$orphans" ] || return 0
+    log "이전 서비스가 남긴 AP 프로세스 종료:$orphans"
+    orphan_tries=0
+    while [ "$orphan_tries" -lt 3 ]; do
+        orphan_left=
+        for orphan in $orphans; do
+            ! orphan_alive "$orphan" || orphan_left="$orphan_left $orphan"
+        done
+        [ -n "$orphan_left" ] || return 0
+        sleep 1; orphan_tries=$((orphan_tries+1))
+    done
+    for orphan in $orphan_left; do
+        ! orphan_alive "$orphan" || kill -9 "$orphan" 2>/dev/null
+    done
+    return 0
+}
+
+orphan_alive() {
+    process_child "$1" hostapd 1 || process_child "$1" dnsmasq 1
+}
+
 stop_child() {
     child_alive "$1" "$2" || return 0
     kill "$1" 2>/dev/null
@@ -206,7 +249,9 @@ read_profile() {
     profile_ssid=$decoded
     case "$pp" in AP_PASS=*) decode_value "${pp#AP_PASS=}" || return 1 ;; *) return 1 ;; esac
     profile_pass=$decoded
-    case "$profile_ssid$profile_pass" in *[[:cntrl:]]*) return 1 ;; esac
+    # mksh R43 does not support POSIX character classes in shell patterns.
+    profile_controls=$("$BB" printf '\001-\037\177') || return 1
+    case "$profile_ssid$profile_pass" in *[$profile_controls]*) return 1 ;; esac
     [ "${#profile_ssid}" -ge 1 ] && [ "${#profile_ssid}" -le 32 ] &&
         [ "${#profile_pass}" -ge 8 ] && [ "${#profile_pass}" -le 63 ] || return 1
     case "$cc" in AP_CHANNEL=*) ch=${cc#AP_CHANNEL=} ;; *) return 1 ;; esac
@@ -719,6 +764,7 @@ boot() {
     fi
     BID=$boot_id; AP_IP=192.168.43.1; PROC=/proc; PROCNET=/proc/net; BB_OWN=$BB
     DNSPID="$STATE/dns.pid"; DNSIN="$STATE/dns.in"
+    stop_orphans
     "$BB" rm -f "$STATE/active"
     trap 'stop_ap; clear_ap_pause; ap_final' EXIT
     trap 'exit 0' TERM INT HUP
