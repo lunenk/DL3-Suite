@@ -62,7 +62,11 @@ wait_for_text() {
         if adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null; then break; fi
         sleep 1
     done
-    adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null
+    adb shell cat /data/local/tmp/setup-ui.xml | grep -F "text=\"$expected" >/dev/null || {
+        echo "Missing screen text: $expected" >&2
+        adb pull /data/local/tmp/setup-ui.xml "$out/failed-ui.xml" >/dev/null
+        return 1
+    }
     if adb shell cat /data/local/tmp/setup-ui.xml | grep -F 'NEMESIS 매니저로 돌아가기'; then exit 1; fi
 }
 # The first branch of a new install (built-in Wi-Fi or AX900mini) as if pressed; empty shows the choice.
