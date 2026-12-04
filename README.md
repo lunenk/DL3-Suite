@@ -1,6 +1,6 @@
 # DL3 Suite
 
-> **1.1.2 프리릴리즈**: 펌웨어 셸에서 정상 IP를 실패로 판정하는 결함과 AP 종료 시 프로세스가 남는 결함을 수정하고 교정된 DL3 배경 9장을 포함했습니다. 이전 AP 버전으로 롤백한 것은 아닙니다. [변경 내용과 검증 한계](releases/dl3-suite-1.1.2/RELEASE-NOTES.md)를 확인하세요. 실제 AX900mini 연결·재부팅 증상은 차량 테스트가 필요합니다.
+> **1.1.2 정식**: 사용자가 현재 버전의 정상 동작을 확인해 같은 설치파일을 정식으로 전환했습니다. 펌웨어 셸의 IP 판정과 AP 종료 결함 수정, 교정된 DL3 배경 9장을 포함합니다. [변경 내용과 검증 한계](releases/dl3-suite-1.1.2/RELEASE-NOTES.md)를 확인하세요. 장시간 주행과 모든 재연결 조건을 검증한 것은 아닙니다.
 
 K5 DL3 순정 내비게이션(Gen5W, NEMESIS)에 무선 CarPlay를 쓰기 위한 설치 묶음입니다.
 홈 런처, 무선 CarPlay, USB 무선랜 동글 지원을 DL3에 맞게 최적화하고 꼭 필요한 기능만 남겨 가볍게 만들었습니다.
@@ -30,7 +30,7 @@ USB 하나로 설치하며, 차량 화면의 ‘DL3 통합 설치’ 앱이 단�
 
 ### 1. 설치 USB 만들기
 
-1. [프리릴리즈 페이지](https://github.com/lunenk/DL3-Suite/releases/tag/v1.1.2)에서 `DL3-Suite-1.1.2-USB.zip`을 내려받습니다.
+1. [정식 릴리즈 페이지](https://github.com/lunenk/DL3-Suite/releases/tag/v1.1.2)에서 `DL3-Suite-1.1.2-USB.zip`을 내려받습니다.
 2. ZIP 파일을 FAT32 USB의 **맨 위 경로(최상위)** 에 압축 해제합니다. USB를 열었을 때 `NEMESIS.data`, `start-setup.sh`, `scripts`, `packages`가 바로 보여야 합니다. `packages` 안의 ZIP 파일은 풀지 않습니다.
 
 ### 2. 통합 설치 앱 넣기
