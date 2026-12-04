@@ -249,7 +249,9 @@ read_profile() {
     profile_ssid=$decoded
     case "$pp" in AP_PASS=*) decode_value "${pp#AP_PASS=}" || return 1 ;; *) return 1 ;; esac
     profile_pass=$decoded
-    case "$profile_ssid$profile_pass" in *[[:cntrl:]]*) return 1 ;; esac
+    # mksh R43 does not support POSIX character classes in shell patterns.
+    profile_controls=$("$BB" printf '\001-\037\177') || return 1
+    case "$profile_ssid$profile_pass" in *[$profile_controls]*) return 1 ;; esac
     [ "${#profile_ssid}" -ge 1 ] && [ "${#profile_ssid}" -le 32 ] &&
         [ "${#profile_pass}" -ge 8 ] && [ "${#profile_pass}" -le 63 ] || return 1
     case "$cc" in AP_CHANNEL=*) ch=${cc#AP_CHANNEL=} ;; *) return 1 ;; esac

@@ -218,7 +218,8 @@ log_cap() {
 wlan_has_ip() {
   wlan_info=$("$BB" ifconfig "$WIF" 2>/dev/null) || return 1
   case "$wlan_info" in
-    *"inet addr:"*) wlan_addr=${wlan_info#*inet addr:}; [ "${wlan_addr%%[[:space:]]*}" = "$AP_IP" ] ;;
+    # Firmware mksh R43 has no POSIX character classes; BusyBox separates the address with a space.
+    *"inet addr:"*) wlan_addr=${wlan_info#*inet addr:}; [ "${wlan_addr%% *}" = "$AP_IP" ] ;;
     *) return 1 ;;
   esac
 }

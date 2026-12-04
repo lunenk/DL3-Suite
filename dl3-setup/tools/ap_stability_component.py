@@ -16,13 +16,13 @@ def build():
     for checksum, member in checks:
         assert digest(entries[member]) == checksum, member
     source = ROOT / 'dl3-setup/lan-ap'
-    assert (source / 'bin/ap-conf.sh').read_bytes().replace(b'\r\n', b'\n') == entries['bin/ap-conf.sh']
-    entries['svc/hotspot.sh'] = (source / 'svc/hotspot.sh').read_bytes().replace(b'\r\n', b'\n')
+    for member in ['bin/ap-conf.sh', 'svc/hotspot.sh']:
+        entries[member] = (source / member).read_bytes().replace(b'\r\n', b'\n')
     entries['NEMESIS.data'] = entries['NEMESIS.data'].replace(b'1.1.0', b'1.1.1')
     entries['bin/status.sh'] = entries['bin/status.sh'].replace(b'1.1.0', b'1.1.1')
     entries['SHA256SUMS'] = ''.join(f'{digest(entries[n])}  {n}\n' for _, n in checks).encode()
     assert {n for n in entries if entries[n] != original[n]} == {
-        'svc/hotspot.sh', 'NEMESIS.data', 'bin/status.sh', 'SHA256SUMS'}
+        'svc/hotspot.sh', 'bin/ap-conf.sh', 'NEMESIS.data', 'bin/status.sh', 'SHA256SUMS'}
     for checksum, member in (line.split() for line in entries['SHA256SUMS'].decode().splitlines()):
         assert digest(entries[member]) == checksum, member
     files = {name: pack(entries)}
@@ -33,7 +33,7 @@ def build():
     for name, data in files.items():
         (TARGET / name).write_bytes(data)
     (TARGET / 'SHA256SUMS').write_text(''.join(f'{digest(b)}  {n}\n' for n, b in files.items()), encoding='utf-8')
-    print('AP 1.1.1 packaged. Driver/config bytes and signed CarPlay/Stock AP ZIPs preserved.')
+    print('AP 1.1.1 packaged. Driver bytes and signed CarPlay/Stock AP ZIPs preserved.')
 
 
 if __name__ == '__main__':

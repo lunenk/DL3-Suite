@@ -50,6 +50,8 @@ jobs:
           for test in hotspot-fast hotspot-home hotspot-power hotspot-stop; do
             sh "dl3-setup/tests/$test.sh" dl3-setup/lan-ap/svc/hotspot.sh
           done
+          sh dl3-setup/tests/hotspot-ip.sh dl3-setup/lan-ap/bin/ap-conf.sh
+          sh dl3-setup/tests/hotspot-profile.sh dl3-setup/lan-ap/svc/hotspot.sh
       - name: Build the APK
         env:
           GH_TOKEN: ${{ github.token }}
